@@ -164,6 +164,25 @@ html {
   border-color: var(--color-success);
 }
 
+/* Status badge (pill) — per DESIGN.md status-badge component. */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Monospace utility for references and IDs. */
+.font-mono-refs {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
 /* Reduced motion — always honored. */
 @media (prefers-reduced-motion: reduce) {
   *,

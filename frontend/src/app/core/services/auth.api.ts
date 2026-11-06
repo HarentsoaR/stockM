@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { CurrentUser, LoginRequest, PasswordChangeRequest, UserRole } from '../models/auth';
 import { UserView } from '../models/settings';
 import { BaseApi } from './base.api';
+import { SILENT_ERROR } from '../interceptors/api-error.interceptor';
 
 /**
  * Mirrors AuthController (/api/v1/auth) and the current-user part of
@@ -20,7 +22,11 @@ export class AuthApi extends BaseApi {
   }
 
   login(body: LoginRequest) {
-    return this.http.post<CurrentUser>(`${this.baseUrl}/auth/login`, body);
+    // SILENT_ERROR: the login screen renders AUTH_FAILED inline; the global
+    // interceptor must not toast it or redirect on 401.
+    return this.http.post<CurrentUser>(`${this.baseUrl}/auth/login`, body, {
+      context: new HttpContext().set(SILENT_ERROR, true),
+    });
   }
 
   logout() {
