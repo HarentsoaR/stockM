@@ -97,6 +97,15 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/v3/api-docs/**", "/swagger-ui", "/swagger-ui/**").permitAll()
                     .requestMatchers("/error").permitAll()
+                    // Angular SPA chrome: public shell, protected API underneath.
+                    // Any GET that is not under /api/ serves the SPA entry point
+                    // (forwarded to index.html by WebConfig); the API stays
+                    // authenticated and role-gated. The login screen must be
+                    // reachable before a session exists.
+                    .requestMatchers(
+                            org.springframework.security.web.util.matcher.RegexRequestMatcher
+                                    .regexMatcher(HttpMethod.GET, "^(?!/api/).*$"))
+                            .permitAll()
                     // Pre-auth endpoints: CSRF/prime + login/logout are still CSRF-protected for POST.
                     .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                     .requestMatchers("/api/v1/auth/login", "/api/v1/auth/logout").permitAll()

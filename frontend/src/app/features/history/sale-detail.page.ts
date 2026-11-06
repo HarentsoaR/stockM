@@ -1,10 +1,113 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { SalesApi } from '../../core/services/sales.api';
+import { ToastService } from '../../core/services/toast.service';
+import { SaleView } from '../../core/models/sales';
+import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
 
-/** Placeholder page — implemented in the feature phases. */
 @Component({
   selector: 'app-sale-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [],
-  template: `<h1>Détail de vente</h1>`,
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MoneyPipe, StoreDatePipe],
+  template: `
+    <a routerLink="/history" class="text-sm text-ink-subtle no-underline hover:text-ink">← Historique</a>
+
+    @if (sale(); as s) {
+      <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 class="type-display m-0 text-[28px] text-ink">Vente {{ s.saleNumber }}</h1>
+          <p class="mt-1 mb-0 text-sm text-ink-subtle">
+            {{ s.createdAt | appDate }} · caissier {{ s.cashierName }} ·
+            <span class="status-badge">{{ s.status }}</span>
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" mat-flat-button class="login-cta" (click)="openReceipt()">Télécharger le reçu A6</button>
+        </div>
+      </div>
+
+      <section class="card mt-4 p-4">
+        <h2 class="m-0 text-base text-ink">Articles (snapshot figé)</h2>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-[12px] text-ink-tertiary">
+                <th class="py-2 pr-3">Produit</th><th class="py-2 pr-3">Réf.</th><th class="py-2 pr-3">Couleur / Taille</th>
+                <th class="py-2 pr-3">Qté</th><th class="py-2 pr-3">PU</th><th class="py-2 pr-3">Remise</th><th class="py-2 pr-3">Total ligne</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of s.items ?? []; track item.id) {
+                <tr class="border-t border-hairline">
+                  <td class="py-2 pr-3">{{ item.productName }} <span class="text-ink-tertiary">({{ item.categoryName }} / {{ item.modelName }})</span></td>
+                  <td class="py-2 pr-3 font-mono-refs">{{ item.reference }}</td>
+                  <td class="py-2 pr-3 text-ink-muted">{{ item.color || '—' }} / {{ item.size || '—' }}</td>
+                  <td class="py-2 pr-3">{{ item.quantity }}</td>
+                  <td class="py-2 pr-3">{{ item.unitPrice | appMoney }}</td>
+                  <td class="py-2 pr-3 text-ink-muted">{{ item.discount | appMoney }}</td>
+                  <td class="py-2 pr-3">{{ item.lineTotal | appMoney }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 grid gap-2 text-sm sm:max-w-sm">
+          <div class="flex justify-between"><span class="text-ink-muted">Sous-total</span><span>{{ s.subtotal | appMoney }}</span></div>
+          <div class="flex justify-between"><span class="text-ink-muted">Remise totale</span><span>{{ s.totalDiscount | appMoney }}</span></div>
+          <div class="flex justify-between border-t border-hairline pt-2"><span class="text-ink">Total</span><strong>{{ s.total | appMoney }}</strong></div>
+        </div>
+      </section>
+
+      <section class="card mt-4 p-4">
+        <h2 class="m-0 text-base text-ink">Paiements</h2>
+        <ul class="mt-2 divide-y divide-[var(--color-hairline)] text-sm">
+          @for (p of s.payments ?? []; track p.id) {
+            <li class="py-2 flex flex-wrap justify-between gap-2">
+              <span>{{ p.method }} · {{ p.amount | appMoney }} (reçu {{ p.amountReceived | appMoney }}, monnaie {{ p.changeDue | appMoney }})</span>
+              <span class="text-ink-tertiary text-[12px]">{{ p.paidAt | appDate }}{{ p.reference ? ' · ref ' + p.reference : '' }}</span>
+            </li>
+          } @empty {
+            <li class="py-2 text-ink-tertiary">Aucun paiement enregistré.</li>
+          }
+        </ul>
+        @if (s.cancelReason) {
+          <p class="mt-3 mb-0 text-sm text-ink-muted">Annulée : {{ s.cancelReason }} ({{ s.cancelledAt | appDate }})</p>
+        }
+      </section>
+    } @else {
+      <p class="text-ink-subtle">Chargement…</p>
+    }
+  `,
 })
-export class SaleDetailPage {}
+export class SaleDetailPage {
+  readonly saleId = input<string>();
+  private readonly api = inject(SalesApi);
+  private readonly toast = inject(ToastService);
+
+  readonly sale = signal<SaleView | null>(null);
+
+  ngOnInit(): void {
+    if (!this.saleId()) return;
+    this.api.get(this.saleId()!).subscribe({
+      next: (v) => this.sale.set(v),
+      error: (e) => this.toast.error(e?.message ?? 'Introuvable'),
+    });
+  }
+
+  openReceipt(): void {
+    const s = this.sale();
+    if (!s) return;
+    const url = this.api.receiptUrl(s.id);
+    // Trigger download; a 503 RECEIPT_UNAVAILABLE surfaces via the interceptor toast.
+    const a = document.createElement('a');
+    a.href = url;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+}

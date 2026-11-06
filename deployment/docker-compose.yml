@@ -1,13 +1,15 @@
 # ---------------------------------------------------------------------------
-# Clothes Management — local development environment
+# Clothes Management — full-stack local deployment (frontend + backend + DB)
 #
 # Usage (from this folder):
-#   docker compose up -d          # database + backend
-#   docker compose logs -f app    # follow startup logs
-#   docker compose down           # stop
+#   cp config/.env.example .env      # then edit secrets (once)
+#   docker compose up -d             # build + start everything
+#   docker compose logs -f app       # follow backend logs
+#   docker compose down              # stop (data persists in named volume)
 #
-# Secrets live in ./.env (copy from config/.env.example) — never committed.
-# All requests from other PCs on the LAN: http://<main-pc-ip>:8080
+# Clients on the LAN: http://<main-pc-ip>:8080  (API + Angular SPA, one port)
+# PostgreSQL is NEVER exposed to the LAN (127.0.0.1 only).
+# Docs: deployment/DOCKER.md
 # ---------------------------------------------------------------------------
 
 services:
@@ -17,11 +19,11 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      # The owner user and database are created on first boot.
-      # The password is externalized (./.env, kept out of Git).
+      # Owner user and database are created on first boot.
       POSTGRES_USER: ${POSTGRES_USER:-store_app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy config/.env.example to .env and set a password}
       POSTGRES_DB: ${POSTGRES_DB:-clothes_management}
+      TZ: ${STORE_TIMEZONE:-UTC}
     volumes:
       - postgres_data:/var/lib/postgresql
     ports:
@@ -34,8 +36,13 @@ services:
       retries: 10
 
   app:
+    # Full-stack image: Angular is built in a first stage and embedded in
+    # the Spring Boot JAR (single container on 8080).
     build:
-      context: ../backend
+      context: ..
+      dockerfile: Dockerfile
+    # Optional: pin a name in production registries.
+    # image: clothes-management:latest
     container_name: clothes-management-app
     restart: unless-stopped
     depends_on:
@@ -52,12 +59,27 @@ services:
       STORAGE_ROOT: /storage
       STORE_TIMEZONE: ${STORE_TIMEZONE:-UTC}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:?set ADMIN_BOOTSTRAP_PASSWORD in .env for the first launch}
+      ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-admin}
+      # Upload limits (Phase 5 rules also cap images at 5 MB — magic bytes)
+      UPLOAD_MAX_FILE_SIZE: ${UPLOAD_MAX_FILE_SIZE:-10MB}
+      UPLOAD_MAX_REQUEST_SIZE: ${UPLOAD_MAX_REQUEST_SIZE:-50MB}
+      # CORS kept for ng serve dev proxy (prod is same-origin)
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:4200}
     ports:
-      # Serve the API and (later) the Angular static build over the LAN.
-      - "8080:8080"
+      # API + Angular SPA on the same port. LAN-friendly (firewall: allow 8080).
+      - "${APP_PORT:-8080}:8080"
     volumes:
       # File storage stays outside the JAR (images, tickets, backups, logs).
-      - ../storage:/storage
+      # Named volume (not a bind mount) so the project can live on any drive
+      # (F: included) without Docker Desktop file-sharing issues. Data is
+      # persisted in `deployment_app_storage` under /storage in the container.
+      # To export/backup: see `deployment/scripts/backup.sh` and DOCKER.md §7.
+      # If you prefer a host folder, uncomment the next line instead:
+      # - ../storage:/storage
+      - app_storage:/storage
+      # Logs also live in /storage/logs — tail them with:
+      #   docker compose logs -f app   (or docker exec app cat /storage/logs/application.log)
 
 volumes:
   postgres_data:
+  app_storage:

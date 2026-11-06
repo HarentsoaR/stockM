@@ -1,0 +1,42 @@
+# Root .dockerignore — keep the full-stack image small and the build fast.
+# Build context is the project root, so this file applies to the Dockerfile
+# and to the backend-only Dockerfile when the context is narrowed.
+
+.git
+.github
+.idea
+.vscode
+*.iml
+.project
+.classpath
+.settings
+
+# Local secrets / runtime data (never in the image)
+deployment/.env
+storage/**
+!storage/.gitkeep
+backend/storage/**
+!backend/storage/.gitkeep
+
+# Frontend deps are rebuilt on host (npm ci) and NOT sent to Docker
+# (we copy the BUILT `frontend/dist/...` only — see Dockerfile header).
+# Do NOT ignore frontend/dist here, it IS the static payload.
+frontend/node_modules
+frontend/.angular
+
+# Backend build output (rebuilt in-container)
+backend/target
+
+# Tooling / scratch
+.superpowers
+.playwright-mcp
+node_modules
+dist
+coverage
+test-results
+playwright-report
+
+# Docs we don't need in the image (keep repo tidy)
+documentation
+*.md
+!Dockerfile

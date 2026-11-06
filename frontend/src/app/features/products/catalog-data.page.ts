@@ -1,10 +1,228 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { CatalogDataApi } from '../../core/services/products.api';
+import { ToastService } from '../../core/services/toast.service';
+import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../core/models/catalog';
 
-/** Placeholder page — implemented in the feature phases. */
 @Component({
   selector: 'app-catalog-data',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [],
-  template: `<h1>Données de référence</h1>`,
+  imports: [ReactiveFormsModule, MatButtonModule],
+  template: `
+    <h1 class="type-display m-0 text-[28px] text-ink">Données de référence</h1>
+    <p class="mt-1 text-sm text-ink-subtle">Catégories, modèles, couleurs et tailles (système NONE / CLOTHING / SHOE).</p>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <section class="card p-4">
+        <h2 class="m-0 text-base text-ink">Catégories</h2>
+        <ul class="mt-2 divide-y divide-[var(--color-hairline)]">
+          @for (c of categories(); track c.id) {
+            <li class="flex items-center justify-between py-2 text-sm">
+              <span>{{ c.name }} <span class="text-ink-tertiary">({{ c.code }}, {{ c.sizeSystem }})</span></span>
+              <span class="flex items-center gap-2">
+                <span class="status-badge">{{ c.isActive ? 'Actif' : 'Archivé' }}</span>
+                <button mat-button (click)="toggleCategory(c)">{{ c.isActive ? 'Archiver' : 'Restaurer' }}</button>
+              </span>
+            </li>
+          } @empty {
+            <li class="py-4 text-center text-ink-tertiary">Aucune catégorie.</li>
+          }
+        </ul>
+        <form [formGroup]="catForm" (ngSubmit)="createCategory()" class="mt-3 grid grid-cols-2 gap-2">
+          <input formControlName="code" class="login-input" placeholder="Code * (ex. UPPER)" />
+          <input formControlName="name" class="login-input" placeholder="Nom * (ex. Haut du corps)" />
+          <select formControlName="sizeSystem" class="login-input">
+            <option value="NONE">NONE</option><option value="CLOTHING">CLOTHING</option><option value="SHOE">SHOE</option>
+          </select>
+          <label class="flex items-center gap-2 text-[13px] text-ink-muted">
+            <input type="checkbox" formControlName="allowsColor" /> Couleur autorisée
+          </label>
+          <button type="submit" mat-flat-button class="login-cta" [disabled]="catForm.invalid">Ajouter catégorie</button>
+        </form>
+      </section>
+
+      <section class="card p-4">
+        <h2 class="m-0 text-base text-ink">Couleurs</h2>
+        <div class="mt-2 flex flex-wrap gap-2">
+          @for (c of colors(); track c.id) {
+            <span class="status-badge">{{ c.name }}</span>
+          } @empty {
+            <span class="text-sm text-ink-tertiary">Aucune couleur.</span>
+          }
+        </div>
+        <form [formGroup]="colorForm" (ngSubmit)="createColor()" class="mt-3 flex gap-2">
+          <input formControlName="name" class="login-input" placeholder="Nouvelle couleur *" />
+          <button type="submit" mat-flat-button class="login-cta" [disabled]="colorForm.invalid">Ajouter</button>
+        </form>
+      </section>
+
+      <section class="card p-4">
+        <h2 class="m-0 text-base text-ink">Modèles</h2>
+        @if (selectedCategoryId()) {
+          <ul class="mt-2 divide-y divide-[var(--color-hairline)]">
+            @for (m of models(); track m.id) {
+              <li class="flex items-center justify-between py-2 text-sm">
+                <span>{{ m.name }}</span>
+                <span class="flex items-center gap-2">
+                  <span class="status-badge">{{ m.isActive ? 'Actif' : 'Archivé' }}</span>
+                  <button mat-button (click)="toggleModel(m)">{{ m.isActive ? 'Archiver' : 'Restaurer' }}</button>
+                </span>
+              </li>
+            } @empty {
+              <li class="py-4 text-center text-ink-tertiary">Sélectionnez une catégorie pour voir les modèles, ou créez-en un ci-dessous.</li>
+            }
+          </ul>
+        }
+        <form [formGroup]="modelForm" (ngSubmit)="createModel()" class="mt-3 grid gap-2">
+          <select formControlName="categoryId" class="login-input" (change)="loadModelsFor($any($event.target).value)">
+            <option value="">— Choisir une catégorie —</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+          <input formControlName="name" class="login-input" placeholder="Nom du modèle *" />
+          <button type="submit" mat-flat-button class="login-cta" [disabled]="modelForm.invalid">Ajouter modèle</button>
+        </form>
+      </section>
+
+      <section class="card p-4">
+        <h2 class="m-0 text-base text-ink">Tailles</h2>
+        <div class="mt-2 flex flex-col gap-4">
+          @for (system of systems; track system) {
+            <div>
+              <p class="mb-1 text-[12px] uppercase tracking-wide text-ink-tertiary">{{ system }}</p>
+              <div class="flex flex-wrap gap-2">
+                @for (s of sizesFor(system)(); track s.id) {
+                  <span class="status-badge">{{ s.label }}</span>
+                } @empty {
+                  <span class="text-sm text-ink-tertiary">Aucune</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        <form [formGroup]="sizeForm" (ngSubmit)="createSize()" class="mt-3 grid grid-cols-3 gap-2">
+          <select formControlName="system" class="login-input">
+            <option value="CLOTHING">CLOTHING</option><option value="SHOE">SHOE</option>
+          </select>
+          <input formControlName="label" class="login-input" placeholder="Label * (ex. M, 42)" />
+          <button type="submit" mat-flat-button class="login-cta" [disabled]="sizeForm.invalid">Ajouter</button>
+        </form>
+      </section>
+    </div>
+  `,
 })
-export class CatalogDataPage {}
+export class CatalogDataPage {
+  private readonly api = inject(CatalogDataApi);
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
+
+  readonly categories = signal<CategoryView[]>([]);
+  readonly colors = signal<ColorView[]>([]);
+  readonly models = signal<ModelView[]>([]);
+  readonly sizesClothing = signal<SizeView[]>([]);
+  readonly sizesShoe = signal<SizeView[]>([]);
+  readonly selectedCategoryId = signal<string>('');
+
+  readonly systems: SizeSystem[] = ['CLOTHING', 'SHOE'];
+
+  readonly catForm = this.fb.nonNullable.group({
+    code: ['', []],
+    name: ['', []],
+    sizeSystem: ['NONE' as SizeSystem],
+    allowsColor: [true],
+  });
+  readonly colorForm = this.fb.nonNullable.group({ name: ['', []] });
+  readonly modelForm = this.fb.nonNullable.group({ categoryId: ['', []], name: ['', []] });
+  readonly sizeForm = this.fb.nonNullable.group({ system: ['CLOTHING' as SizeSystem], label: ['', []] });
+
+  constructor() {
+    this.refresh();
+  }
+
+  refresh(): void {
+    this.api.categories().subscribe({ next: (v) => this.categories.set(v) });
+    this.api.colors().subscribe({ next: (v) => this.colors.set(v) });
+    this.api.sizes('CLOTHING').subscribe({ next: (v) => this.sizesClothing.set(v) });
+    this.api.sizes('SHOE').subscribe({ next: (v) => this.sizesShoe.set(v) });
+  }
+
+  sizesFor(system: SizeSystem) {
+    return system === 'SHOE' ? this.sizesShoe : this.sizesClothing;
+  }
+
+  loadModelsFor(categoryId: string): void {
+    this.selectedCategoryId.set(categoryId);
+    if (!categoryId) {
+      this.models.set([]);
+      return;
+    }
+    this.api.models(categoryId).subscribe({ next: (v) => this.models.set(v) });
+  }
+
+  createCategory(): void {
+    const v = this.catForm.getRawValue();
+    this.api.createCategory({ code: v.code.trim(), name: v.name.trim(), sizeSystem: v.sizeSystem, allowsColor: v.allowsColor }).subscribe({
+      next: () => {
+        this.toast.success('Catégorie créée');
+        this.catForm.reset({ code: '', name: '', sizeSystem: 'NONE', allowsColor: true });
+        this.refresh();
+      },
+      error: (e) => this.toast.error(e?.message ?? 'Échec'),
+    });
+  }
+
+  createColor(): void {
+    const name = this.colorForm.value.name?.trim() ?? '';
+    this.api.createColor({ name }).subscribe({
+      next: () => {
+        this.toast.success('Couleur créée');
+        this.colorForm.reset({ name: '' });
+        this.refresh();
+      },
+      error: (e) => this.toast.error(e?.message ?? 'Échec'),
+    });
+  }
+
+  createModel(): void {
+    const v = this.modelForm.getRawValue();
+    this.api.createModel({ categoryId: v.categoryId, name: v.name.trim() }).subscribe({
+      next: () => {
+        this.toast.success('Modèle créé');
+        this.modelForm.reset({ categoryId: '', name: '' });
+        this.loadModelsFor(v.categoryId);
+      },
+      error: (e) => this.toast.error(e?.message ?? 'Échec'),
+    });
+  }
+
+  createSize(): void {
+    const v = this.sizeForm.getRawValue();
+    this.api.createSize({ system: v.system, label: v.label.trim() }).subscribe({
+      next: () => {
+        this.toast.success('Taille créée');
+        this.sizeForm.reset({ system: 'CLOTHING', label: '' });
+        this.refresh();
+      },
+      error: (e) => this.toast.error(e?.message ?? 'Échec'),
+    });
+  }
+
+  toggleCategory(c: CategoryView): void {
+    this.api.setCategoryStatus(c.id, !c.isActive).subscribe({
+      next: () => {
+        this.toast.success(c.isActive ? 'Archivée' : 'Restaurée');
+        this.refresh();
+      },
+      error: (e) => this.toast.error(e?.message ?? 'Échec'),
+    });
+  }
+
+  toggleModel(m: ModelView): void {
+    this.api.setModelStatus(m.id, !m.isActive).subscribe({
+      next: () => this.loadModelsFor(this.selectedCategoryId()),
+      error: (e) => this.toast.error(e?.message ?? 'Échec'),
+    });
+  }
+}
