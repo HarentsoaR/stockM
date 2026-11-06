@@ -127,6 +127,43 @@ body {
   border-radius: var(--radius-lg);
 }
 
+/* Angular Material dark theming — azure-blue prebuiltTheme overridden with
+   the linear.app system tokens below so dialogs, snackbars, selects and
+   inputs render in the brand surfaces instead of Material defaults. */
+html {
+  --mat-sys-primary: var(--color-primary);
+  --mat-sys-on-primary: var(--color-on-primary);
+  --mat-sys-primary-container: var(--color-surface-3);
+  --mat-sys-on-primary-container: var(--color-ink);
+  --mat-sys-secondary: var(--color-ink-subtle);
+  --mat-sys-surface: var(--color-surface-1);
+  --mat-sys-surface-container: var(--color-surface-2);
+  --mat-sys-surface-container-high: var(--color-surface-3);
+  --mat-sys-surface-container-lowest: var(--color-canvas);
+  --mat-sys-surface-bright: var(--color-surface-4);
+  --mat-sys-on-surface: var(--color-ink);
+  --mat-sys-on-surface-variant: var(--color-ink-muted);
+  --mat-sys-outline: var(--color-hairline-strong);
+  --mat-sys-outline-variant: var(--color-hairline);
+  --mat-sys-error: var(--color-danger);
+  --mat-sys-inverse-surface: var(--color-surface-4);
+  --mat-sys-inverse-on-surface: var(--color-ink);
+}
+
+/* Toast panels — Material snackbar overlay rendered outside app markup. */
+.toast {
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-md);
+}
+.toast-error {
+  border-color: var(--color-danger);
+}
+.toast-success {
+  border-color: var(--color-success);
+}
+
 /* Reduced motion — always honored. */
 @media (prefers-reduced-motion: reduce) {
   *,
