@@ -1,0 +1,46 @@
+# --- Secrets / environment ---
+.env
+deployment/.env
+!deployment/config/.env.example
+
+# --- Java / Maven ---
+backend/target/
+*.class
+*.log
+.m2/
+
+# --- IDE ---
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# --- OS ---
+Thumbs.db
+.DS_Store
+
+# --- Storage runtime content (keep folder structure, ignore data) ---
+storage/logs/*
+!storage/logs/.gitkeep
+storage/tickets/*
+!storage/tickets/.gitkeep
+storage/backups/*
+!storage/backups/.gitkeep
+storage/images/*
+!storage/images/.gitkeep
+storage/receipts/*
+!storage/receipts/.gitkeep
+backend/storage/*
+!backend/storage/.gitkeep
+
+# --- Frontend ---
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.angular/
+frontend/test-results/
+frontend/playwright-report/
+
+# --- Superpowers scratch ---
+.superpowers/

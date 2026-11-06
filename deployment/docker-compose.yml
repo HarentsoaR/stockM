@@ -1,0 +1,63 @@
+# ---------------------------------------------------------------------------
+# Clothes Management — local development environment
+#
+# Usage (from this folder):
+#   docker compose up -d          # database + backend
+#   docker compose logs -f app    # follow startup logs
+#   docker compose down           # stop
+#
+# Secrets live in ./.env (copy from config/.env.example) — never committed.
+# All requests from other PCs on the LAN: http://<main-pc-ip>:8080
+# ---------------------------------------------------------------------------
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: clothes-management-db
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # The owner user and database are created on first boot.
+      # The password is externalized (./.env, kept out of Git).
+      POSTGRES_USER: ${POSTGRES_USER:-store_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy config/.env.example to .env and set a password}
+      POSTGRES_DB: ${POSTGRES_DB:-clothes_management}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    ports:
+      # Bound to localhost only — PostgreSQL is never exposed to LAN clients (Step 30).
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-store_app} -d ${POSTGRES_DB:-clothes_management}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ../backend
+    container_name: clothes-management-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-clothes_management}
+      DB_USERNAME: ${POSTGRES_USER:-store_app}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?copy config/.env.example to .env and set a password}
+      APP_PORT: 8080
+      STORAGE_ROOT: /storage
+      STORE_TIMEZONE: ${STORE_TIMEZONE:-UTC}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:?set ADMIN_BOOTSTRAP_PASSWORD in .env for the first launch}
+    ports:
+      # Serve the API and (later) the Angular static build over the LAN.
+      - "8080:8080"
+    volumes:
+      # File storage stays outside the JAR (images, tickets, backups, logs).
+      - ../storage:/storage
+
+volumes:
+  postgres_data:

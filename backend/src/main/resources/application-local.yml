@@ -1,0 +1,17 @@
+# Local development profile — the schema/DB arrives from docker compose
+# (deployment/docker-compose.yml). Override defaults via environment variables
+# or command line, e.g. DB_HOST=db for the app container.
+#
+# Usage:
+#   Java on host:      -Dspring.profiles.active=local (defaults to localhost:5432)
+#   App in container:  SPRING_PROFILES_ACTIVE=local + DB_HOST=postgres (compose)
+spring:
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.springframework.security: INFO
