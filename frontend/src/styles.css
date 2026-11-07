@@ -1,54 +1,90 @@
 /**
- * Design-system token map — source of truth: DESIGN.md (linear.app).
+ * Design-system token map — source of truth: DESIGN.md (Starbucks-inspired
+ * warm retail system, see project root).
  *
- * The dark canvas (#010102), the four-step surface ladder, the hairline tiers
- * and the single lavender accent. This is the ONLY file allowed to carry raw
- * hex values: components must reference CSS variables or Tailwind token
- * classes, never their own hex colors.
+ * Light, warm canvas. Four-tier green brand system mapped by surface role:
+ *   Green Accent (#00754A) CTAs · Starbucks Green (#006241) headings ·
+ *   House Green (#1E3932) deep bands · Green Uplift (#2b5148) decorative.
+ * Warm cream canvas (#f2f0eb) instead of cold white; white cards at 12px
+ * radius with whisper-soft layered shadows; 50px full-pill buttons with
+ * scale(0.95) press. Gold (#cba258) is reserved for loyalty/ceremony
+ * moments only — never a general accent.
+ *
+ * SoDoSans is proprietary: substituted with self-hosted Inter
+ * (@fontsource, no CDN), per DESIGN.md "Known Gaps".
+ *
+ * This is the ONLY file allowed to carry raw hex values: components must
+ * reference CSS variables or Tailwind token classes, never their own hex.
  */
 @import "tailwindcss";
 @import "@fontsource/inter/100.css";
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
 @import "@fontsource/jetbrains-mono/400.css";
 
 :root {
-  /* Colors — palette */
-  --color-primary: #5e6ad2;
+  /* Colors — brand greens */
+  --color-primary: #00754a; /* Green Accent — filled CTA fill + links */
   --color-on-primary: #ffffff;
-  --color-primary-hover: #828fff;
-  --color-primary-focus: #5e69d1;
-  --color-ink: #f7f8f8;
-  --color-ink-muted: #d0d6e0;
-  --color-ink-subtle: #8a8f98;
-  --color-ink-tertiary: #62666d;
-  --color-canvas: #010102;
-  --color-surface-1: #0f1011;
-  --color-surface-2: #141516;
-  --color-surface-3: #18191a;
-  --color-surface-4: #191a1b;
-  --color-hairline: #23252a;
-  --color-hairline-strong: #34343a;
-  --color-hairline-tertiary: #3e3e44;
-  --color-inverse-canvas: #ffffff;
-  --color-inverse-ink: #000000;
-  --color-success: #27a644;
-  --color-danger: #d14141; /* destructive confirmations only (Material warn) */
-  --color-overlay: rgba(0, 0, 0, 0.7);
+  --color-primary-hover: #006241; /* Starbucks Green — hover deepens */
+  --color-primary-focus: #00754a;
+  --color-heading: #006241; /* Starbucks Green — h1 / section headers */
+  --color-house: #1e3932; /* House Green — feature bands, dark surfaces */
+  --color-house-soft: #2b5148; /* Green Uplift — decorative accents */
+  --color-gold: #cba258; /* loyalty/ceremony ONLY */
 
-  /* Typography */
-  --font-display: "Inter", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-text: "Inter", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  /* Colors — text (never pure black on light surfaces) */
+  --color-ink: rgba(0, 0, 0, 0.87);
+  --color-ink-muted: rgba(0, 0, 0, 0.72);
+  --color-ink-subtle: rgba(0, 0, 0, 0.58);
+  --color-ink-tertiary: rgba(0, 0, 0, 0.45);
+
+  /* Colors — surfaces
+     canvas = Neutral Warm cream · card = White · utility = Neutral Cool ·
+     ceramic = zone separators · highlight = Gold Lightest warm wash */
+  --color-canvas: #f2f0eb;
+  --color-surface-1: #ffffff;
+  --color-surface-2: #f9f9f9;
+  --color-surface-3: #edebe9;
+  --color-surface-4: #faf6ee;
+  --color-primary-soft: #d4e9e2; /* Green Light — active nav, valid tint */
+
+  /* Colors — lines */
+  --color-hairline: #e7e7e7;
+  --color-hairline-strong: #d6dbde; /* Input Border */
+  --color-hairline-tertiary: #c9ced2;
+
+  --color-inverse-canvas: #1e3932; /* House Green */
+  --color-inverse-ink: #ffffff;
+  --color-success: #00754a;
+  --color-danger: #c82014; /* Red — error & destructive */
+  --color-warning: #fbbc05;
+  --color-overlay: rgba(0, 0, 0, 0.5);
+
+  /* Typography — Inter substitute for SoDoSans, tight -0.01em tracking */
+  --font-display: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-text: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --tracking-brand: -0.01em;
+  --tracking-brand-px: -0.16px;
 
-  /* Radius scale */
+  /* Radius scale — 12px cards, 50px pill buttons, circles for round icons */
   --radius-xs: 4px;
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-lg: 12px; /* card / modal / tile radius */
   --radius-xl: 16px;
-  --radius-pill: 9999px;
+  --radius-pill: 50px; /* full-pill button radius */
+
+  /* Elevation — layered low-alpha shadows, never one heavy drop */
+  --shadow-card: 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 1px rgba(0, 0, 0, 0.24);
+  --shadow-card-raised: 0 0 6px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.1);
+  --shadow-nav: 0 1px 3px rgba(0, 0, 0, 0.1), 0 2px 2px rgba(0, 0, 0, 0.06),
+    0 0 2px rgba(0, 0, 0, 0.07);
+  --shadow-float: 0 0 6px rgba(0, 0, 0, 0.24), 0 8px 12px rgba(0, 0, 0, 0.14);
+  --button-active-scale: 0.95;
 
   /* Spacing scale */
   --space-xxs: 4px;
@@ -65,11 +101,16 @@
 @theme {
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
+  --color-heading: var(--color-heading);
+  --color-house: var(--color-house);
+  --color-house-soft: var(--color-house-soft);
+  --color-gold: var(--color-gold);
   --color-canvas: var(--color-canvas);
   --color-surface-1: var(--color-surface-1);
   --color-surface-2: var(--color-surface-2);
   --color-surface-3: var(--color-surface-3);
   --color-surface-4: var(--color-surface-4);
+  --color-primary-soft: var(--color-primary-soft);
   --color-hairline: var(--color-hairline);
   --color-hairline-strong: var(--color-hairline-strong);
   --color-ink: var(--color-ink);
@@ -78,6 +119,7 @@
   --color-ink-tertiary: var(--color-ink-tertiary);
   --color-success: var(--color-success);
   --color-danger: var(--color-danger);
+  --color-warning: var(--color-warning);
   --font-sans: var(--font-text);
   --font-mono: var(--font-mono);
   --radius-md: var(--radius-md);
@@ -86,7 +128,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -94,86 +136,217 @@ body {
   color: var(--color-ink);
   font-family: var(--font-text);
   font-size: 14px;
+  letter-spacing: var(--tracking-brand); /* -0.01em brand tracking */
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Focus ring — 2px primary-focus at 50% opacity, per DESIGN.md elevation level 4. */
+/* Focus ring — 2px Green Accent at 50% opacity. */
 :focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-primary-focus) 50%, transparent);
   outline-offset: 0;
   border-radius: var(--radius-xs);
 }
 
-/* Shared display type helpers (negative tracking per DESIGN.md). */
+/* Shared display type — tight brand tracking, weight carries hierarchy
+   (h1 weight 600 in Starbucks Green; equal-size h2 weight 400 Text Black). */
 .type-display {
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-brand-px);
   line-height: 1.2;
+}
+
+h1.type-display,
+h1 {
+  color: var(--color-heading);
 }
 
 .type-eyebrow {
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.15em; /* letterSpacingLooser */
   text-transform: uppercase;
 }
 
-/* Hairline card — the default container for every screen. */
+/* Content card — white 12px surface with whisper-soft layered shadow,
+   laid directly on the warm cream canvas (no border; whitespace separates). */
 .card {
   background: var(--color-surface-1);
-  border: 1px solid var(--color-hairline);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: none;
 }
 
-/* Angular Material dark theming — azure-blue prebuiltTheme overridden with
-   the linear.app system tokens below so dialogs, snackbars, selects and
-   inputs render in the brand surfaces instead of Material defaults. */
-html {
+/* Interactive card rows / tiles on hover — subtle lift, not a border swap. */
+.card-hover {
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.card-hover:hover {
+  box-shadow: var(--shadow-card-raised);
+}
+
+/* Universal pill button press — the signature scale(0.95) micro-interaction.
+   Applied to all Material buttons. */
+.mat-mdc-button,
+.mat-mdc-raised-button,
+.mat-mdc-unelevated-button,
+.mat-mdc-outlined-button {
+  border-radius: var(--radius-pill);
+  letter-spacing: var(--tracking-brand);
+  font-family: var(--font-text);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.mat-mdc-button:active,
+.mat-mdc-raised-button:active,
+.mat-mdc-unelevated-button:active,
+.mat-mdc-outlined-button:active {
+  transform: scale(0.95);
+}
+.mat-mdc-button:not(:disabled) {
+  color: var(--color-primary);
+}
+.mat-mdc-outlined-button:not(:disabled) {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.mat-mdc-unelevated-button:not(:disabled),
+.mat-mdc-raised-button:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.mat-mdc-unelevated-button:hover:not(:disabled),
+.mat-mdc-raised-button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+.mat-mdc-outlined-button:hover:not(:disabled) {
+  color: var(--color-primary-hover);
+}
+
+/* Angular Material light-warm theming — prebuilt theme overridden with
+   the warm retail tokens so dialogs, snackbars, selects and inputs render
+   in the brand surfaces instead of Material defaults. */
+:root {
   --mat-sys-primary: var(--color-primary);
   --mat-sys-on-primary: var(--color-on-primary);
-  --mat-sys-primary-container: var(--color-surface-3);
-  --mat-sys-on-primary-container: var(--color-ink);
+  --mat-sys-primary-container: var(--color-primary-soft);
+  --mat-sys-on-primary-container: var(--color-house);
   --mat-sys-secondary: var(--color-ink-subtle);
   --mat-sys-surface: var(--color-surface-1);
   --mat-sys-surface-container: var(--color-surface-2);
   --mat-sys-surface-container-high: var(--color-surface-3);
-  --mat-sys-surface-container-lowest: var(--color-canvas);
+  --mat-sys-surface-container-lowest: var(--color-surface-1);
   --mat-sys-surface-bright: var(--color-surface-4);
   --mat-sys-on-surface: var(--color-ink);
-  --mat-sys-on-surface-variant: var(--color-ink-muted);
+  --mat-sys-on-surface-variant: var(--color-ink-subtle);
   --mat-sys-outline: var(--color-hairline-strong);
   --mat-sys-outline-variant: var(--color-hairline);
   --mat-sys-error: var(--color-danger);
-  --mat-sys-inverse-surface: var(--color-surface-4);
-  --mat-sys-inverse-on-surface: var(--color-ink);
+  --mat-sys-inverse-surface: var(--color-house);
+  --mat-sys-inverse-on-surface: var(--color-inverse-ink);
+  /* Button label fonts — keep brand Inter instead of the prebuilt serif fallback */
+  --mdc-text-button-label-text-font: var(--font-text);
+  --mdc-filled-button-label-text-font: var(--font-text);
+  --mdc-protected-button-label-text-font: var(--font-text);
+  --mdc-outlined-button-label-text-font: var(--font-text);
+  --mdc-filled-button-label-text-tracking: var(--tracking-brand);
+  --mdc-text-button-label-text-tracking: var(--tracking-brand);
+  /* MDC container colors — brand green instead of prebuilt azure-blue */
+  --mdc-protected-button-container-color: var(--color-primary);
+  --mdc-protected-button-label-text-color: var(--color-on-primary);
+  --mdc-protected-button-hover-container-color: var(--color-primary-hover);
+  --mdc-protected-button-focus-container-color: var(--color-primary-hover);
+  --mdc-filled-button-container-color: var(--color-primary);
+  --mdc-filled-button-label-text-color: var(--color-on-primary);
+  --mdc-filled-button-hover-container-color: var(--color-primary-hover);
+  --mdc-filled-button-focus-container-color: var(--color-primary-hover);
+  --mdc-outlined-button-label-text-color: var(--color-primary);
+  --mdc-outlined-button-hover-label-text-color: var(--color-primary-hover);
+  --mdc-outlined-button-outline-color: var(--color-primary);
+  --mdc-text-button-label-text-color: var(--color-primary);
+  --mdc-text-button-hover-label-text-color: var(--color-primary-hover);
 }
 
-/* Toast panels — Material snackbar overlay rendered outside app markup. */
-.toast {
-  background: var(--color-surface-3);
+/* Menus, dialogs and select panels — white surface, soft nav-like shadow. */
+.mat-mdc-menu-panel,
+.mat-mdc-dialog-surface,
+.mat-mdc-select-panel {
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-card-raised) !important;
+  border: 1px solid var(--color-hairline);
+}
+
+/* Toast panels — white card surface with tier-colored hairline.
+   .toast is a snackbar panelClass, so target the container for priority. */
+.mat-mdc-snack-bar-container.toast {
+  background: var(--color-surface-1);
   color: var(--color-ink);
   border: 1px solid var(--color-hairline-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+  --mat-sys-inverse-surface: var(--color-surface-1);
+  --mdc-snackbar-container-color: var(--color-surface-1);
+  --mdc-snackbar-supporting-text-color: var(--color-ink);
 }
-.toast-error {
+.mat-mdc-snack-bar-container.toast-error {
   border-color: var(--color-danger);
 }
-.toast-success {
+.mat-mdc-snack-bar-container.toast-success {
   border-color: var(--color-success);
 }
 
-/* Status badge (pill) — per DESIGN.md status-badge component. */
+/* Status badge — soft pill: colored text on tinted background (soft,
+   café-signage feel — not saturated chips). */
 .status-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 2px 10px;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-2);
-  color: var(--color-ink-muted);
+  background: var(--color-surface-3);
+  color: var(--color-ink-subtle);
   font-size: 12px;
+  font-weight: 600;
   line-height: 1.4;
+}
+.status-badge--neutral {
+  background: var(--color-surface-3);
+  color: var(--color-ink-subtle);
+}
+.status-badge--success {
+  background: var(--color-primary-soft);
+  color: var(--color-house);
+}
+.status-badge--danger {
+  background: rgba(200, 32, 20, 0.08);
+  color: var(--color-danger);
+}
+.status-badge--warn {
+  background: rgba(251, 188, 5, 0.14);
+  color: #7a5a00;
+}
+
+/* Bare mat-select triggers (no mat-form-field wrapper, used in filter grids) —
+   render them as input-like boxes with the Input Border. */
+.mat-mdc-select:not(.inside-form-field) .mat-mdc-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 4px 12px;
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-xs);
+  font-size: 14px;
+  color: var(--color-ink);
+}
+.mat-mdc-select:not(.inside-form-field) .mat-mdc-select-arrow {
+  color: var(--color-ink-tertiary);
+}
+.mat-mdc-select:not(.inside-form-field) .mat-mdc-select-trigger:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
 /* Monospace utility for references and IDs. */
@@ -181,6 +354,130 @@ html {
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0;
+}
+
+/* Shared input field — Starbuck surface: white bg, Input Border (#d6dbde),
+   4px radius, focus shifts border to Green Accent. */
+.login-input,
+.app-input {
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-xs);
+  color: var(--color-ink);
+  padding: 8px 12px;
+  font-size: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+}
+.login-input::placeholder,
+.app-input::placeholder {
+  color: var(--color-ink-tertiary);
+}
+.login-input:focus,
+.app-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+.login-input:disabled,
+.app-input:disabled {
+  background: var(--color-surface-2);
+  color: var(--color-ink-tertiary);
+}
+
+/* Primary CTA pill — Green Accent fill, white text, scale(0.95) press. */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Secondary outlined pill */
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-outline:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+}
+.btn-outline:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Danger outlined pill (destructive confirm) */
+.btn-danger-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-pill);
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-danger-outline:hover:not(:disabled) {
+  background: rgba(200, 32, 20, 0.05);
+}
+.btn-danger-outline:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Dark-green feature band — House Green surface with white text. */
+.band-house {
+  background: var(--color-house);
+  color: var(--color-inverse-ink);
+}
+.band-house .text-ink-muted,
+.band-house .text-ink-subtle {
+  color: rgba(255, 255, 255, 0.7);
+}
+.band-house .text-ink {
+  color: var(--color-inverse-ink);
 }
 
 /* Reduced motion — always honored. */

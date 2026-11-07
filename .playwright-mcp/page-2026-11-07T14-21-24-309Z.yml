@@ -1,0 +1,15 @@
+- generic [active] [ref=f2e8]:
+  - main [ref=f2e11]:
+    - region [ref=f2e17]:
+      - heading "Connexion" [level=1] [ref=f2e18]
+      - paragraph [ref=f2e19]: Gestion des vêtements
+      - generic [ref=f2e20]:
+        - generic [ref=f2e21]:
+          - text: Identifiant
+          - textbox "Identifiant" [ref=f2e22]
+        - generic [ref=f2e23]:
+          - text: Mot de passe
+          - textbox "Mot de passe" [ref=f2e24]
+        - button "Se connecter" [ref=f2e25]
+      - paragraph [ref=f2e29]: Application locale — v0.1.0
+  - generic: Une erreur inattendue s'est produite.

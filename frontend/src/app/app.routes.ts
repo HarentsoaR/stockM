@@ -38,6 +38,7 @@ export const routes: Routes = [
       {
         path: 'history',
         loadComponent: () => import('./features/history/history.page').then((m) => m.HistoryPage),
+        data: { roles: ['ADMIN', 'MANAGER', 'CASHIER', 'STOCK_MANAGER'] },
       },
       {
         path: 'history/:saleId',

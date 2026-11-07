@@ -1,0 +1,54 @@
+- generic [ref=f9e3]:
+  - banner [ref=f9e4]:
+    - button "Store" [ref=f9e5]
+    - button "Administrateur Admin" [ref=f9e12]:
+      - text: Administrateur
+      - generic [ref=f9e13]: Admin
+  - generic [ref=f9e14]:
+    - navigation "Navigation principale" [ref=f9e15]:
+      - link "Tableau de bord" [ref=f9e16] [cursor=pointer]:
+        - /url: /dashboard
+      - link "Encaissement" [ref=f9e17] [cursor=pointer]:
+        - /url: /pos
+      - link "Inventaire" [ref=f9e18] [cursor=pointer]:
+        - /url: /inventory
+      - link "Historique des ventes" [ref=f9e19] [cursor=pointer]:
+        - /url: /history
+      - link "Produits" [ref=f9e20] [cursor=pointer]:
+        - /url: /products
+      - link "Utilisateurs" [ref=f9e21] [cursor=pointer]:
+        - /url: /users
+      - link "Paramètres" [ref=f9e22] [cursor=pointer]:
+        - /url: /settings
+    - main [ref=f9e23]:
+      - generic [ref=f9e24]:
+        - heading "Stock faible" [level=1] [ref=f9e25]
+        - paragraph [ref=f9e26]:
+          - text: "Seuil : 5 (réglable dans Paramètres, ADMIN)."
+          - link "← Inventaire" [ref=f9e27] [cursor=pointer]:
+            - /url: /inventory
+        - generic [ref=f9e28]:
+          - generic [ref=f9e29]:
+            - generic [ref=f9e30]:
+              - text: Seuil
+              - spinbutton "Seuil" [ref=f9e31]
+            - button "Filtrer" [ref=f9e32]
+          - table [ref=f9e34]:
+            - rowgroup [ref=f9e35]:
+              - row [ref=f9e36]:
+                - columnheader [ref=f9e37]
+                - columnheader "Produit" [ref=f9e38]
+                - columnheader "Réf." [ref=f9e39]
+                - columnheader "Couleur / Taille" [ref=f9e40]
+                - columnheader "Stock" [ref=f9e41]
+                - columnheader "Prix" [ref=f9e42]
+            - rowgroup [ref=f9e43]:
+              - row [ref=f9e44]:
+                - cell [ref=f9e45]
+                - cell "E2E Tee Phases5-7 Haut du corps / T-shirt" [ref=f9e47]:
+                  - strong [ref=f9e48]: E2E Tee Phases5-7
+                  - generic [ref=f9e49]: Haut du corps / T-shirt
+                - cell "E2E-P57-001" [ref=f9e50]
+                - cell "Noir / M" [ref=f9e51]
+                - cell "2" [ref=f9e52]
+                - cell "12,50 €" [ref=f9e54]

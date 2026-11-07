@@ -21,7 +21,7 @@ import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
           <h1 class="type-display m-0 text-[28px] text-ink">Vente {{ s.saleNumber }}</h1>
           <p class="mt-1 mb-0 text-sm text-ink-subtle">
             {{ s.createdAt | appDate }} · caissier {{ s.cashierName }} ·
-            <span class="status-badge">{{ s.status }}</span>
+            <span class="status-badge" [class.status-badge--success]="s.status === 'COMPLETED'" [class.status-badge--danger]="s.status !== 'COMPLETED'">{{ s.status === 'COMPLETED' ? 'Terminée' : 'Annulée' }}</span>
           </p>
         </div>
         <div class="flex gap-2">

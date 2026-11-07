@@ -1,0 +1,51 @@
+- generic [ref=f28e3]:
+  - banner [ref=f28e4]:
+    - button "Ouvrir le menu" [ref=f28e5]
+    - button "Store" [ref=f28e8]
+    - button "Administrateur Admin" [ref=f28e15]:
+      - text: Administrateur
+      - generic [ref=f28e16]: Admin
+  - main [ref=f28e18]:
+    - generic [ref=f28e19]:
+      - heading "Tableau de bord" [level=1] [ref=f28e20]
+      - paragraph [ref=f28e21]: "CA encaissé — ventes annulées exclues. Fuseau boutique : UTC"
+      - generic [ref=f28e22]:
+        - article [ref=f28e23]:
+          - paragraph [ref=f28e24]: CA aujourd'hui
+          - paragraph [ref=f28e25]: 224,50 €
+          - paragraph [ref=f28e26]: 4 vente(s) · 0 annulée(s)
+        - article [ref=f28e27]:
+          - paragraph [ref=f28e28]: Remises aujourd'hui
+          - paragraph [ref=f28e29]: 0,00 €
+        - article [ref=f28e30]:
+          - paragraph [ref=f28e31]: Panier moyen (aujourd'hui)
+          - paragraph [ref=f28e32]: 56,13 €
+        - article [ref=f28e33]:
+          - paragraph [ref=f28e34]: Stock faible
+          - paragraph [ref=f28e35]: 1 variante(s)
+          - link "Voir la liste" [ref=f28e36] [cursor=pointer]:
+            - /url: /inventory/low-stock
+        - article [ref=f28e37]:
+          - paragraph [ref=f28e38]: Top produit (12 mois)
+          - paragraph [ref=f28e39]: E2E Tee Phases5-7
+          - paragraph [ref=f28e40]: 9 unités · 109,00 €
+      - generic [ref=f28e41]:
+        - generic [ref=f28e42]:
+          - generic [ref=f28e43]:
+            - heading "CA par jour (14 jours)" [level=2] [ref=f28e44]
+            - generic [ref=f28e45]:
+              - text: Période
+              - combobox "Période" [ref=f28e46]:
+                - option "7 jours"
+                - option "14 jours"
+                - option "30 jours"
+          - generic [ref=f28e48] [cursor=pointer]
+        - heading "CA par mois — 12 derniers mois" [level=2] [ref=f28e51]
+      - generic [ref=f28e55]:
+        - heading "Meilleurs produits (ventes en unités)" [level=2] [ref=f28e57]
+        - generic [ref=f28e61]:
+          - heading "Stock faible" [level=2] [ref=f28e62]
+          - list [ref=f28e63]:
+            - listitem [ref=f28e64]:
+              - generic [ref=f28e65]: E2E Tee Phases5-7 (E2E-P57-001)
+              - generic [ref=f28e66]: "2"

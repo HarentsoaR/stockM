@@ -1,0 +1,24 @@
+- generic [ref=f6e23]:
+  - banner [ref=f6e24]:
+    - button "Store" [ref=f6e25]
+    - button "Administrateur Admin" [ref=f6e32]:
+      - text: Administrateur
+      - generic [ref=f6e33]: Admin
+  - generic [ref=f6e34]:
+    - navigation "Navigation principale" [ref=f6e35]:
+      - link "Tableau de bord" [ref=f6e36] [cursor=pointer]:
+        - /url: /dashboard
+      - link "Encaissement" [ref=f6e37] [cursor=pointer]:
+        - /url: /pos
+      - link "Inventaire" [ref=f6e38] [cursor=pointer]:
+        - /url: /inventory
+      - link "Historique des ventes" [ref=f6e39] [cursor=pointer]:
+        - /url: /history
+      - link "Produits" [ref=f6e40] [cursor=pointer]:
+        - /url: /products
+      - link "Utilisateurs" [ref=f6e41] [cursor=pointer]:
+        - /url: /users
+      - link "Paramètres" [ref=f6e42] [cursor=pointer]:
+        - /url: /settings
+    - main [ref=f6e43]:
+      - generic [ref=f6e44]: …

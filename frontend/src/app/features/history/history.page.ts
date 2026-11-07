@@ -17,83 +17,130 @@ import { ConfirmService } from '../../shared/confirm-dialog';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatSelectModule, MoneyPipe, StoreDatePipe, Paginator],
   template: `
-    <h1 class="type-display m-0 text-[28px] text-ink">Historique des ventes</h1>
-    <p class="mt-1 text-sm text-ink-subtle">Recherchez, filtrez, consultez les snapshots figés et annulez si autorisé.</p>
+    <section class="card bg-surface-1 border border-hairline">
+      <header class="p-4 sm:p-6">
+        <h1 class="type-display m-0 text-[26px]">Historique des ventes</h1>
+        <p class="mt-1 text-sm text-ink-subtle">Recherchez, filtrez, consultez les snapshots figés et annulez si autorisé.</p>
+      </header>
 
-    <section class="card mt-4 p-4">
-      <form [formGroup]="form" class="grid gap-3 sm:grid-cols-4">
-        <label class="grid gap-1 text-[13px] text-ink-muted">N° vente
-          <input formControlName="saleNumberLike" class="login-input" placeholder="Ex. 2026-0001" (input)="reload()" />
-        </label>
-        <label class="grid gap-1 text-[13px] text-ink-muted">Du
-          <input formControlName="dateFrom" type="datetime-local" class="login-input" (change)="reload()" />
-        </label>
-        <label class="grid gap-1 text-[13px] text-ink-muted">Au
-          <input formControlName="dateTo" type="datetime-local" class="login-input" (change)="reload()" />
-        </label>
-        <label class="grid gap-1 text-[13px] text-ink-muted">Statut
-          <mat-select formControlName="status" panelClass="dark-panel" (selectionChange)="reload()">
-            <mat-option value="">Tous</mat-option>
-            <mat-option value="COMPLETED">Terminée</mat-option>
-            <mat-option value="CANCELLED">Annulée</mat-option>
-          </mat-select>
-        </label>
-        <label class="grid gap-1 text-[13px] text-ink-muted">Paiement
-          <mat-select formControlName="paymentMethod" panelClass="dark-panel" (selectionChange)="reload()">
-            <mat-option value="">Tous</mat-option>
-            <mat-option value="CASH">Espèces</mat-option>
-            <mat-option value="CARD">Carte</mat-option>
-          </mat-select>
-        </label>
-        <label class="grid gap-1 text-[13px] text-ink-muted">Total min
-          <input formControlName="minTotal" type="number" min="0" class="login-input" (change)="reload()" />
-        </label>
-        <label class="grid gap-1 text-[13px] text-ink-muted">Total max
-          <input formControlName="maxTotal" type="number" min="0" class="login-input" (change)="reload()" />
-        </label>
-        <div class="flex items-end"><button type="button" mat-button (click)="reset()">Réinitialiser</button></div>
-      </form>
+      <section class="px-4 sm:px-6 pb-5">
+        <form [formGroup]="form" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <label class="grid gap-1 text-[13px] text-ink-muted min-w-0">N° vente
+            <input formControlName="saleNumberLike" class="login-input min-w-0" placeholder="Ex. 2026-0001" (input)="reload()" />
+          </label>
+          <label class="grid gap-1 text-[13px] text-ink-muted min-w-0">Du
+            <input formControlName="dateFrom" type="datetime-local" class="login-input min-w-0" (change)="reload()" />
+          </label>
+          <label class="grid gap-1 text-[13px] text-ink-muted min-w-0">Au
+            <input formControlName="dateTo" type="datetime-local" class="login-input min-w-0" (change)="reload()" />
+          </label>
+          <label class="grid gap-1 text-[13px] text-ink-muted min-w-0">Statut
+            <mat-select formControlName="status" panelClass="dark-panel" (selectionChange)="reload()">
+              <mat-option value="">Tous</mat-option>
+              <mat-option value="COMPLETED">Terminée</mat-option>
+              <mat-option value="CANCELLED">Annulée</mat-option>
+            </mat-select>
+          </label>
+          <label class="grid gap-1 text-[13px] text-ink-muted min-w-0">Paiement
+            <mat-select formControlName="paymentMethod" panelClass="dark-panel" (selectionChange)="reload()">
+              <mat-option value="">Tous</mat-option>
+              <mat-option value="CASH">Espèces</mat-option>
+              <mat-option value="CARD">Carte</mat-option>
+            </mat-select>
+          </label>
+          <label class="grid gap-1 text-[13px] text-ink-muted min-w-0">Total min
+            <input formControlName="minTotal" type="number" min="0" class="login-input min-w-0" (change)="reload()" />
+          </label>
+          <label class="grid gap-1 text-[13px] text-ink-muted min-w-0">Total max
+            <input formControlName="maxTotal" type="number" min="0" class="login-input min-w-0" (change)="reload()" />
+          </label>
+          <div class="sm:col-span-6 flex items-end justify-end">
+            <button type="button" mat-button (click)="reset()">Réinitialiser</button>
+          </div>
+        </form>
+      </section>
 
-      <div class="mt-4 overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="text-left text-[12px] text-ink-tertiary">
-              <th class="py-2 pr-3">N° vente</th><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Caissier</th>
-              <th class="py-2 pr-3">Paiement</th><th class="py-2 pr-3">Remise</th><th class="py-2 pr-3">Total</th>
-              <th class="py-2 pr-3">Statut</th><th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (s of items(); track s.id) {
-              <tr class="border-t border-hairline">
-                <td class="py-2 pr-3 font-mono-refs">
-                  <a [routerLink]="['/history', s.id]" class="text-ink no-underline hover:underline">{{ s.saleNumber }}</a>
-                </td>
-                <td class="py-2 pr-3 text-ink-muted">{{ s.createdAt | appDate }}</td>
-                <td class="py-2 pr-3">{{ s.cashierName }}</td>
-                <td class="py-2 pr-3">{{ s.paymentMethod }}</td>
-                <td class="py-2 pr-3 text-ink-muted">{{ s.totalDiscount | appMoney }}</td>
-                <td class="py-2 pr-3">{{ s.total | appMoney }}</td>
-                <td class="py-2 pr-3"><span class="status-badge">{{ s.status === 'COMPLETED' ? 'Terminée' : 'Annulée' }}</span></td>
-                <td class="py-2 pr-3">
-                  <div class="flex gap-1">
-                    <a mat-button [routerLink]="['/history', s.id]">Détail</a>
-                    @if (canCancel() && s.status === 'COMPLETED') {
-                      <button mat-button (click)="cancel(s)">Annuler</button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            } @empty {
-              <tr><td colspan="8" class="py-8 text-center text-ink-tertiary">Aucune vente.</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <section class="p-4 sm:p-6 overflow-x-auto">
+        @if (loading()) {
+          <div class="text-center py-8 text-ink-subtle">
+            <span>Chargement…</span>
+          </div>
+        } @else {
+          @if (items().length === 0) {
+            <div class="text-center py-12 text-ink-tertiary">
+              <svg class="mx-auto mb-3" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="9" cy="9" r="7" />
+                <path d="M5 1h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+                <line x1="10" y1="11" x2="10" y2="17" />
+                <line x1="15" y1="11" x2="15" y2="17" />
+              </svg>
+              <p>Aucune vente trouvée.</p>
+              <p class="mt-2 text-sm">Essayez de modifier les critères de recherche.</p>
+            </div>
+          } @else {
+            <table class="w-full text-sm capitalize">
+              <thead>
+                <tr class="text-left text-[12px] text-ink-tertiary border-b border-hairline bg-surface-2">
+                  <th class="py-3 pr-3">N° vente</th><th class="py-3 pr-3">Date</th><th class="py-3 pr-3">Caissier</th>
+                  <th class="py-3 pr-3">Paiement</th><th class="py-3 pr-3">Remise</th><th class="py-3 pr-3">Total</th>
+                  <th class="py-3 pr-3">Statut</th><th class="py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of items(); track s.id) {
+                  <tr class="border-t border-hairline cursor-pointer hover:bg-surface-1 transition-colors" [routerLink]="['/history', s.id]">
+                    <td class="py-3 pr-3 font-mono-refs whitespace-nowrap">
+                      <span class="font-medium text-ink">{{ s.saleNumber }}</span>
+                      <span class="ml-2 text-[11px] text-ink-tertiary">#{{ s.id }}</span>
+                    </td>
+                    <td class="py-3 pr-3 text-ink-muted">{{ s.createdAt | appDate }}</td>
+                    <td class="py-3 pr-3">{{ s.cashierName || '—' }}</td>
+                    <td class="py-3 pr-3">{{ s.paymentMethod }}</td>
+                    <td class="py-3 pr-3 text-ink-muted">{{ s.totalDiscount | appMoney }}</td>
+                    <td class="py-3 pr-3 font-medium text-ink">{{ s.total | appMoney }}</td>
+                    <td class="py-3 pr-3">
+                      <span
+                            class="status-badge"
+                            [class.status-badge--success]="s.status === 'COMPLETED'"
+                            [class.status-badge--danger]="s.status !== 'COMPLETED'">
+                        {{ s.status === 'COMPLETED' ? 'Terminée' : 'Annulée' }}
+                      </span>
+                    </td>
+                    <td class="py-3">
+                      <div class="flex gap-1">
+                        <a mat-button class="text-[12px]">Détail</a>
+                        @if (canCancel() && s.status === 'COMPLETED') {
+                          <button mat-button class="text-danger text-[12px]">Annuler</button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr class="align-middle text-center text-ink-tertiary">
+                    <td colspan="8" class="py-8">
+                      <svg class="mx-auto mb-2" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="9" cy="9" r="7" />
+                        <path d="M5 1h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="15" y1="11" x2="15" y2="17" />
+                      </svg>
+                      <p>Aucune vente.</p>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+      </section>
 
-      <app-paginator
-        [page]="page()" [totalPages]="totalPages()" [totalElements]="totalElements()"
-        (goPage)="goToPage($event)" />
+      <section class="p-4 sm:p-6 flex justify-end gap-2">
+        @if (totalPages() > 1) {
+          <app-paginator
+            [page]="page()" [totalPages]="totalPages()" [totalElements]="totalElements()"
+            (goPage)="goToPage($event)" />
+        }
+      </section>
     </section>
   `,
 })
@@ -108,6 +155,7 @@ export class HistoryPage {
   readonly page = signal(0);
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
+  readonly loading = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     saleNumberLike: [''],
@@ -128,6 +176,7 @@ export class HistoryPage {
   }
 
   reload(): void {
+    this.loading.set(true);
     const v = this.form.getRawValue();
     this.api.list(
       {
@@ -146,8 +195,11 @@ export class HistoryPage {
         this.page.set(res.page);
         this.totalPages.set(res.totalPages);
         this.totalElements.set(res.totalElements);
+        this.loading.set(false);
       },
-      error: () => {},
+      error: () => {
+        this.loading.set(false);
+      },
     });
   }
 
@@ -165,7 +217,7 @@ export class HistoryPage {
   }
 
   async cancel(s: SaleSummaryView): Promise<void> {
-    const reason = prompt('Motif d’annulation (obligatoire) :')?.trim();
+    const reason = prompt('Motif d\'annulation (obligatoire) :')?.trim();
     if (!reason) {
       this.toast.info('Motif requis pour annuler');
       return;

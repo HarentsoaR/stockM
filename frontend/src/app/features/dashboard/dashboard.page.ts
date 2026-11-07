@@ -106,12 +106,13 @@ export class DashboardPage {
   readonly dailyDays = signal(14);
   readonly loading = signal(false);
 
-  private readonly dark = {
-    ink: '#f7f8f8',
-    subtle: '#8a8f98',
-    grid: '#23252a',
-    accent: '#5e6ad2',
-    success: '#27a644',
+  private readonly palette = {
+    ink: 'rgba(0, 0, 0, 0.87)', // Text Black
+    subtle: 'rgba(0, 0, 0, 0.58)', // Text Black Soft
+    grid: '#e7e7e7', // Hairline
+    accent: '#00754a', // Green Accent
+    accentSoft: '#d4e9e2', // Green Light
+    success: '#00754a',
   };
 
   readonly dailyOption = computed(() => this.lineChart(
@@ -131,15 +132,15 @@ export class DashboardPage {
       type: 'category',
       inverse: true,
       data: this.topProducts().map((p) => p.productName),
-      axisLabel: { color: this.dark.subtle },
+      axisLabel: { color: this.palette.subtle },
     },
     series: [{
       type: 'bar',
       data: this.topProducts().map((p) => p.unitsSold),
-      itemStyle: { color: this.dark.accent, borderRadius: [4, 4, 0, 0] },
+      itemStyle: { color: this.palette.accent, borderRadius: [4, 4, 0, 0] },
     }],
     grid: { left: 90, right: 16, top: 8, bottom: 24 },
-    textStyle: { color: this.dark.subtle },
+    textStyle: { color: this.palette.subtle },
   }));
 
   constructor() {
@@ -188,20 +189,20 @@ export class DashboardPage {
   private lineChart(x: string[], y: number[]) {
     return {
       tooltip: { trigger: 'axis' },
-      xAxis: { type: 'category', data: x, axisLabel: { color: this.dark.subtle, rotate: 45 } },
-      yAxis: { type: 'value', splitLine: { lineStyle: { color: this.dark.grid } }, axisLabel: { color: this.dark.subtle } },
+      xAxis: { type: 'category', data: x, axisLabel: { color: this.palette.subtle, rotate: 45 } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: this.palette.grid } }, axisLabel: { color: this.palette.subtle } },
       grid: { left: 48, right: 16, top: 16, bottom: 48 },
       series: [
         {
           data: y,
           type: 'line',
           smooth: true,
-          lineStyle: { color: this.dark.accent, width: 2 },
-          itemStyle: { color: this.dark.accent },
-          areaStyle: { color: this.dark.accent, opacity: 0.15 },
+          lineStyle: { color: this.palette.accent, width: 2 },
+          itemStyle: { color: this.palette.accent },
+          areaStyle: { color: this.palette.accent, opacity: 0.15 },
         },
       ],
-      textStyle: { color: this.dark.subtle },
+      textStyle: { color: this.palette.subtle },
     };
   }
 }

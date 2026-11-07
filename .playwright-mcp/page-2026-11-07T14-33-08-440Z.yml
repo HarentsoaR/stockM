@@ -1,0 +1,108 @@
+- generic [ref=f15e3]:
+  - banner [ref=f15e4]:
+    - button "Store" [ref=f15e5]
+    - button "Administrateur Admin" [ref=f15e12]:
+      - text: Administrateur
+      - generic [ref=f15e13]: Admin
+  - generic [ref=f15e14]:
+    - navigation "Navigation principale" [ref=f15e15]:
+      - link "Tableau de bord" [ref=f15e16] [cursor=pointer]:
+        - /url: /dashboard
+      - link "Encaissement" [ref=f15e17] [cursor=pointer]:
+        - /url: /pos
+      - link "Inventaire" [ref=f15e18] [cursor=pointer]:
+        - /url: /inventory
+      - link "Historique des ventes" [ref=f15e19] [cursor=pointer]:
+        - /url: /history
+      - link "Produits" [ref=f15e20] [cursor=pointer]:
+        - /url: /products
+      - link "Utilisateurs" [ref=f15e21] [cursor=pointer]:
+        - /url: /users
+      - link "Paramètres" [ref=f15e22] [cursor=pointer]:
+        - /url: /settings
+    - main [ref=f15e23]:
+      - generic [ref=f15e25]:
+        - generic [ref=f15e26]:
+          - heading "Historique des ventes" [level=1] [ref=f15e27]
+          - paragraph [ref=f15e28]: Recherchez, filtrez, consultez les snapshots figés et annulez si autorisé.
+        - generic [ref=f15e30]:
+          - generic [ref=f15e31]:
+            - text: N° vente
+            - textbox "N° vente" [ref=f15e32]:
+              - /placeholder: Ex. 2026-0001
+          - generic [ref=f15e33]:
+            - text: Du
+            - textbox "Du" [ref=f15e34]
+          - generic [ref=f15e35]:
+            - text: Au
+            - textbox "Au" [ref=f15e36]
+          - generic [ref=f15e37]:
+            - text: Statut
+            - combobox "Tous" [ref=f15e38]
+          - generic [ref=f15e46]:
+            - text: Paiement
+            - combobox "Tous" [ref=f15e47]
+          - generic [ref=f15e55]:
+            - text: Total min
+            - spinbutton "Total min" [ref=f15e56]
+          - generic [ref=f15e57]:
+            - text: Total max
+            - spinbutton "Total max" [ref=f15e58]
+          - button "Réinitialiser" [ref=f15e60]
+        - table [ref=f15e65]:
+          - rowgroup [ref=f15e66]:
+            - row [ref=f15e67]:
+              - columnheader "N° vente" [ref=f15e68]
+              - columnheader "Date" [ref=f15e69]
+              - columnheader "Caissier" [ref=f15e70]
+              - columnheader "Paiement" [ref=f15e71]
+              - columnheader "Remise" [ref=f15e72]
+              - columnheader "Total" [ref=f15e73]
+              - columnheader "Statut" [ref=f15e74]
+              - columnheader "Actions" [ref=f15e75]
+          - rowgroup [ref=f15e76]:
+            - row [ref=f15e77] [cursor=pointer]:
+              - cell "S-2026-000004#cc36fd76-8624-4e3f-8f9b-f83f22659976" [ref=f15e78]
+              - cell "6 nov. 2026, 18:13" [ref=f15e79]
+              - cell "Administrateur" [ref=f15e80]
+              - cell "CASH" [ref=f15e81]
+              - cell "3,50 €" [ref=f15e82]
+              - cell "9,00 €" [ref=f15e83]
+              - cell "Terminée" [ref=f15e84]
+              - cell "Détail Annuler" [ref=f15e86]:
+                - generic [ref=f15e87]:
+                  - generic [ref=f15e88]: Détail
+                  - button "Annuler" [ref=f15e92]
+            - row [ref=f15e96] [cursor=pointer]:
+              - cell "S-2026-000003#68f9546a-eaf0-4e56-96b9-6eaf55d1e557" [ref=f15e97]
+              - cell "6 nov. 2026, 18:03" [ref=f15e98]
+              - cell "Administrateur" [ref=f15e99]
+              - cell "CASH" [ref=f15e100]
+              - cell "0,00 €" [ref=f15e101]
+              - cell "12,50 €" [ref=f15e102]
+              - cell "Terminée" [ref=f15e103]
+              - cell "Détail Annuler" [ref=f15e105]:
+                - generic [ref=f15e106]:
+                  - generic [ref=f15e107]: Détail
+                  - button "Annuler" [ref=f15e111]
+            - row [ref=f15e115] [cursor=pointer]:
+              - cell "S-2026-000002#0f7e46a3-5eb4-439a-81f7-122787cde522" [ref=f15e116]
+              - cell "6 nov. 2026, 04:09" [ref=f15e117]
+              - cell "Administrateur" [ref=f15e118]
+              - cell "CASH" [ref=f15e119]
+              - cell "0,00 €" [ref=f15e120]
+              - cell "25,00 €" [ref=f15e121]
+              - cell "Terminée" [ref=f15e122]
+              - cell "Détail Annuler" [ref=f15e124]:
+                - generic [ref=f15e125]:
+                  - generic [ref=f15e126]: Détail
+                  - button "Annuler" [ref=f15e130]
+            - row [ref=f15e134] [cursor=pointer]:
+              - cell "S-2026-000001#d804c889-c71a-4d7b-81ca-a6462d6d976a" [ref=f15e135]
+              - cell "5 nov. 2026, 15:04" [ref=f15e136]
+              - cell "Administrateur" [ref=f15e137]
+              - cell "CASH" [ref=f15e138]
+              - cell "5,00 €" [ref=f15e139]
+              - cell "20,00 €" [ref=f15e140]
+              - cell "Annulée" [ref=f15e141]
+              - cell "Détail" [ref=f15e143]

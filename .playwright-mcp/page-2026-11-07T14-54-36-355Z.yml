@@ -1,0 +1,42 @@
+- generic [ref=f10e3]:
+  - banner [ref=f10e4]:
+    - button "Store" [ref=f10e5]
+    - button "Administrateur Admin" [ref=f10e12]:
+      - text: Administrateur
+      - generic [ref=f10e13]: Admin
+  - generic [ref=f10e14]:
+    - navigation "Navigation principale" [ref=f10e15]:
+      - link "Tableau de bord" [ref=f10e16] [cursor=pointer]:
+        - /url: /dashboard
+      - link "Encaissement" [ref=f10e17] [cursor=pointer]:
+        - /url: /pos
+      - link "Inventaire" [ref=f10e18] [cursor=pointer]:
+        - /url: /inventory
+      - link "Historique des ventes" [ref=f10e19] [cursor=pointer]:
+        - /url: /history
+      - link "Produits" [ref=f10e20] [cursor=pointer]:
+        - /url: /products
+      - link "Utilisateurs" [ref=f10e21] [cursor=pointer]:
+        - /url: /users
+      - link "Paramètres" [ref=f10e22] [cursor=pointer]:
+        - /url: /settings
+    - main [ref=f10e23]:
+      - generic [ref=f10e24]:
+        - generic [ref=f10e25]:
+          - generic [ref=f10e26]:
+            - heading "Utilisateurs" [level=1] [ref=f10e27]
+            - paragraph [ref=f10e28]: ADMIN uniquement. Impossible de désactiver le dernier administrateur.
+          - button "Nouvel utilisateur" [ref=f10e29]
+        - generic [ref=f10e30]:
+          - textbox "Recherche…" [ref=f10e32]
+          - table [ref=f10e34]:
+            - rowgroup [ref=f10e35]:
+              - row [ref=f10e36]:
+                - columnheader "Utilisateur" [ref=f10e37]
+                - columnheader "Rôle" [ref=f10e38]
+                - columnheader "Actif" [ref=f10e39]
+                - columnheader "Créé" [ref=f10e40]
+                - columnheader "Actions" [ref=f10e41]
+            - rowgroup [ref=f10e42]:
+              - row [ref=f10e43]:
+                - cell "Aucun utilisateur." [ref=f10e44]

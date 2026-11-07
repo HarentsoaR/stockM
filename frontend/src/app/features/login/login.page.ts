@@ -18,42 +18,42 @@ import { environment } from '../../../environments/environment';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .login-card {
-      width: min(380px, calc(100vw - 48px));
-      padding: var(--space-lg);
+      width: min(400px, calc(100vw - 48px));
+      padding: var(--space-xl);
     }
-    .login-input {
-      background: var(--color-surface-2);
-      border: 1px solid var(--color-hairline);
-      border-radius: var(--radius-md);
-      color: var(--color-ink);
-      padding: 8px 12px;
-      font-size: 14px;
-      width: 100%;
-      box-sizing: border-box;
-      min-height: 40px;
-    }
+    /* Component-scoped override: Green Accent focus + 4px base radius. */
     .login-input:focus {
-      outline: 2px solid color-mix(in srgb, var(--color-primary-focus) 50%, transparent);
-      border-color: var(--color-hairline-strong);
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
     }
     .login-cta {
-      background: var(--color-primary);
-      color: var(--color-on-primary);
-      border-radius: var(--radius-md);
-      min-height: 40px;
-      font-weight: 500;
-      letter-spacing: 0;
+      background: var(--color-primary) !important;
+      color: var(--color-on-primary) !important;
+      border-radius: var(--radius-pill) !important;
+      min-height: 44px;
+      font-weight: 600;
+      letter-spacing: var(--tracking-brand);
+      transition: all 0.2s ease;
     }
-    .login-cta:hover { background: var(--color-primary-hover); }
-    .login-cta[disabled] { opacity: 0.6; }
+    .login-cta:hover:not([disabled]) { background: var(--color-primary-hover) !important; }
+    .login-cta:active:not([disabled]) { transform: scale(0.95); }
+    .login-cta[disabled] { opacity: 0.5; }
   `,
   template: `
     <main class="grid min-h-screen place-items-center">
-      <section class="login-card card" aria-labelledby="login-title">
-        <h1 id="login-title" class="type-display m-0 text-[24px] text-ink">Connexion</h1>
-        <p class="mt-1 mb-0 text-[14px] text-ink-subtle">
-          {{ config.current()?.storeName || 'Gestion des vêtements' }}
-        </p>
+      <div class="grid gap-6">
+        <span aria-hidden="true" class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary text-white" style="box-shadow: var(--shadow-float);">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+        </span>
+        <section class="login-card card" aria-labelledby="login-title">
+          <h1 id="login-title" class="type-display m-0 text-[24px]">Connexion</h1>
+          <p class="mt-1 mb-0 text-[14px] text-ink-subtle tracking-[-0.01em]">
+            {{ config.current()?.storeName || 'Gestion des vêtements' }}
+          </p>
 
         <form class="mt-6 flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()">
           <label class="grid gap-1.5 text-[13px] font-medium text-ink-muted" for="username">
@@ -95,7 +95,8 @@ import { environment } from '../../../environments/environment';
         <p class="mt-6 mb-0 text-center text-[12px]" style="color: var(--color-ink-tertiary);">
           Application locale — v{{ version }}
         </p>
-      </section>
+        </section>
+      </div>
     </main>
   `,
 })

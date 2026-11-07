@@ -1,0 +1,39 @@
+- generic [ref=f29e3]:
+  - banner [ref=f29e4]:
+    - button "Ouvrir le menu" [ref=f29e5]
+    - button "Store" [ref=f29e8]
+    - button "Administrateur Admin" [ref=f29e15]:
+      - text: Administrateur
+      - generic [ref=f29e16]: Admin
+  - main [ref=f29e18]:
+    - generic [ref=f29e19]:
+      - generic [ref=f29e20]:
+        - heading "Encaissement" [level=1] [ref=f29e21]
+        - paragraph [ref=f29e22]: Cliquez un article pour l'ajouter — le total est recalculé côté serveur au moment d'encaisser.
+      - generic [ref=f29e23]:
+        - generic [ref=f29e24]:
+          - generic [ref=f29e25]:
+            - generic [ref=f29e26]:
+              - text: Recherche
+              - textbox "Recherche" [ref=f29e27]:
+                - /placeholder: Produit / référence
+            - generic [ref=f29e28]:
+              - text: Catégorie
+              - combobox "Toutes" [ref=f29e29]
+            - button "Réinitialiser" [ref=f29e38]
+          - generic [ref=f29e42]:
+            - button "Ajouter E2E Tee Phases5-7 Noir M" [ref=f29e43]:
+              - strong [ref=f29e49]: E2E Tee Phases5-7
+              - generic [ref=f29e50]: Noir / M · E2E-P57-001
+              - generic [ref=f29e51]:
+                - generic [ref=f29e52]: 12,50 €
+                - generic [ref=f29e53]: Stock 2
+            - button "Ajouter Juice Blanc S" [ref=f29e55]:
+              - strong [ref=f29e61]: Juice
+              - generic [ref=f29e62]: Blanc / S · df
+              - generic [ref=f29e63]:
+                - generic [ref=f29e64]: 54,00 €
+                - generic [ref=f29e65]: Stock 6
+        - complementary [ref=f29e67]:
+          - heading "Panier" [level=2] [ref=f29e68]
+          - paragraph [ref=f29e73]: Cliquez sur un articlepour l'ajouter au panier.

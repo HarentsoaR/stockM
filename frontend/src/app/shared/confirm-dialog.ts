@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injectable, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -46,6 +46,7 @@ export class ConfirmDialog {
  * Imperative helper: `const ok = await confirmDialog.open({ ... })` —
  * resolves true only when the user confirms.
  */
+@Injectable({ providedIn: 'root' })
 export class ConfirmService {
   private readonly dialog = inject(MatDialog);
 

@@ -176,10 +176,14 @@ export class UsersPage {
   reload(): void {
     this.api.list({ search: this.searchForm.value.search || undefined }, { page: this.page(), size: 20 }).subscribe({
       next: (res) => {
-        this.items.set(res.items);
-        this.page.set(res.page);
-        this.totalPages.set(res.totalPages);
-        this.totalElements.set(res.totalElements);
+        // The backend returns a bare array on this endpoint (not a PageResponse);
+        // accept both shapes so the table never shows a false "empty" state.
+        const raw = res as unknown as UserView[] | { items: UserView[] };
+        const list = Array.isArray(raw) ? raw : (raw as { items: UserView[] }).items ?? [];
+        this.items.set(list);
+        this.totalElements.set(list.length);
+        this.page.set(0);
+        this.totalPages.set(1);
       },
       error: () => {},
     });
