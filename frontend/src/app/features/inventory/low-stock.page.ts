@@ -13,11 +13,15 @@ import { ProductsApi } from '../../core/services/products.api';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, MoneyPipe],
   template: `
-    <h1 class="type-display m-0 text-[28px] text-ink">Stock faible</h1>
-    <p class="mt-1 text-sm text-ink-subtle">
-      Seuil : {{ threshold() }} (réglable dans Paramètres, ADMIN).
-      <a routerLink="/inventory" class="text-ink-subtle hover:text-ink">← Inventaire</a>
-    </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="type-display m-0 text-[28px] text-ink">Stock faible</h1>
+        <p class="mt-1 mb-0 text-sm text-ink-subtle">
+          Seuil : {{ threshold() }} (réglable dans Paramètres, ADMIN).
+        </p>
+      </div>
+      <a routerLink="/inventory" class="back-link">← Inventaire</a>
+    </div>
 
     <section class="card mt-4 p-4">
       <form [formGroup]="form" class="flex flex-wrap items-end gap-3" (ngSubmit)="reload()">

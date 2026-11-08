@@ -131,6 +131,58 @@ html {
   color-scheme: light;
 }
 
+/* ============================================================
+   Dark mode — DERIVED from the four-green Starbucks system
+   (DESIGN.md "Known Gaps": light-first system, dark derived).
+   Same roles, inverted value range — deep warm green-tinted
+   canvas, elevated surfaces, inks flipped to warm off-white,
+   greens brightened so they keep contrast on dark surfaces.
+   ============================================================ */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Brand greens — brightened for dark canvases */
+  --color-primary: #2fae7e;
+  --color-primary-hover: #4dc295;
+  --color-primary-focus: #2fae7e;
+  --color-heading: #8fd0b3; /* headings read as light mint on dark */
+  --color-house: #14211c; /* House Green deepened for feature bands */
+  --color-house-soft: #25493c;
+  --color-gold: #d8b56a;
+
+  /* Inks — warm off-white scale (still never pure white) */
+  --color-ink: rgba(245, 248, 246, 0.95);
+  --color-ink-muted: rgba(231, 238, 234, 0.78);
+  --color-ink-subtle: rgba(222, 229, 225, 0.62);
+  --color-ink-tertiary: rgba(214, 221, 217, 0.45);
+
+  /* Surfaces — deep green-tinted canvas, elevated cards */
+  --color-canvas: #111514;
+  --color-surface-1: #1a201d;
+  --color-surface-2: #202824;
+  --color-surface-3: #27302b;
+  --color-surface-4: #23201a; /* gold-light wash, kept warm and dark */
+  --color-primary-soft: rgba(47, 174, 126, 0.17);
+
+  /* Lines */
+  --color-hairline: #2a332e;
+  --color-hairline-strong: #3a453f;
+  --color-hairline-tertiary: #49544e;
+
+  --color-inverse-canvas: #14211c;
+  --color-inverse-ink: #ffffff;
+  --color-success: #3fbf8f;
+  --color-danger: #f0786b; /* brightened red — contrast on near-black */
+  --color-warning: #fbbc05;
+  --color-overlay: rgba(0, 0, 0, 0.65);
+
+  /* Elevation — dark surfaces need slightly deeper layer spread */
+  --shadow-card: 0 0 0.5px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-card-raised: 0 0 6px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.4);
+  --shadow-nav: 0 1px 3px rgba(0, 0, 0, 0.4), 0 2px 2px rgba(0, 0, 0, 0.25);
+  --shadow-float: 0 0 6px rgba(0, 0, 0, 0.55), 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+
 body {
   background-color: var(--color-canvas);
   color: var(--color-ink);
@@ -279,7 +331,9 @@ h1 {
 }
 
 /* Toast panels — white card surface with tier-colored hairline.
-   .toast is a snackbar panelClass, so target the container for priority. */
+   .toast is a snackbar panelClass, so target the container for priority.
+   The MDC label paints with --mat-sys-inverse-on-surface, which would be
+   white-on-white here — remap it to the ink of the active theme. */
 .mat-mdc-snack-bar-container.toast {
   background: var(--color-surface-1);
   color: var(--color-ink);
@@ -289,6 +343,11 @@ h1 {
   --mat-sys-inverse-surface: var(--color-surface-1);
   --mdc-snackbar-container-color: var(--color-surface-1);
   --mdc-snackbar-supporting-text-color: var(--color-ink);
+  --mat-sys-inverse-on-surface: var(--color-ink);
+  --mat-sys-on-surface: var(--color-ink);
+}
+.mat-mdc-snack-bar-container.toast .mdc-snackbar__label {
+  color: var(--color-ink);
 }
 .mat-mdc-snack-bar-container.toast-error {
   border-color: var(--color-danger);
@@ -325,6 +384,72 @@ h1 {
 .status-badge--warn {
   background: rgba(251, 188, 5, 0.14);
   color: #7a5a00;
+}
+/* Dark theme: tinted badge backgrounds need more alpha to read on
+   near-black surfaces, with the brightened ink from the derived tokens. */
+html[data-theme='dark'] .status-badge--danger {
+  background: rgba(240, 120, 107, 0.16);
+  color: var(--color-danger);
+}
+html[data-theme='dark'] .status-badge--warn {
+  background: rgba(251, 188, 5, 0.14);
+  color: #e3cc72;
+}
+html[data-theme='dark'] .status-badge--success {
+  background: var(--color-primary-soft);
+  color: var(--color-success);
+}
+
+/* Users table on small screens — a 5-column management table cannot fit
+   390px; rows reflow into compact stacked cards instead of horizontal
+   scrolling. Desktop (≥640px) keeps the normal table layout. */
+@media (max-width: 639px) {
+  .table-stack thead {
+    display: none;
+  }
+  .table-stack tbody,
+  .table-stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+  }
+  .table-stack tr {
+    padding: 12px 0;
+    border-top: 1px solid var(--color-hairline);
+  }
+  .table-stack td {
+    display: block;
+    padding: 0;
+  }
+  .table-stack .stack-full {
+    flex: 1 1 100%;
+  }
+}
+
+/* Back-link — small pill used in page headers (right end of the line):
+   same interaction language as nav pills (hover ring, 0.95 press). */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  margin-bottom: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-hairline-strong);
+  background: var(--color-surface-1);
+  color: var(--color-ink-muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.back-link:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.back-link:active {
+  transform: scale(0.95);
 }
 
 /* Bare mat-select triggers (no mat-form-field wrapper, used in filter grids) —
@@ -403,6 +528,42 @@ h1 {
   cursor: pointer;
   transition: all 0.2s ease;
 }
+.login-cta:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Feature-page CTA — historically scoped to the login page only, which left
+   "Nouveau produit" / "Nouvel utilisateur" / form submits on every other page
+   unstyled (bare text). Same Green Accent pill as .btn-primary; !important
+   overrides Material flat-button tokens, per the login-page original. */
+.login-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--color-primary) !important;
+  color: var(--color-on-primary) !important;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-pill) !important;
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-brand);
+  min-height: 40px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.login-cta:hover:not([disabled]) {
+  background: var(--color-primary-hover) !important;
+  border-color: var(--color-primary-hover);
+}
+.login-cta:active:not([disabled]) {
+  transform: scale(0.95);
+}
+.login-cta[disabled] {
+  opacity: 0.5;
+}
+
 .btn-primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
   border-color: var(--color-primary-hover);

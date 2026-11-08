@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { MatSelectModule } from '@angular/material/select';
 import { DashboardApi } from '../../core/services/dashboard.api';
+import { ThemeService } from '../../core/services/theme.service';
 import { DailyPoint, MonthlyPoint, TodaySummary, TopProduct } from '../../core/models/dashboard';
 import { InventoryItemView } from '../../core/models/inventory';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
@@ -106,44 +107,65 @@ export class DashboardPage {
   readonly dailyDays = signal(14);
   readonly loading = signal(false);
 
-  private readonly palette = {
-    ink: 'rgba(0, 0, 0, 0.87)', // Text Black
-    subtle: 'rgba(0, 0, 0, 0.58)', // Text Black Soft
-    grid: '#e7e7e7', // Hairline
-    accent: '#00754a', // Green Accent
-    accentSoft: '#d4e9e2', // Green Light
-    success: '#00754a',
-  };
+  /** Chart colors read from the live theme tokens; recomputed on theme switch. */
+  private readonly themeSvc = inject(ThemeService);
+  private readonly chartTheme = signal(0);
+  private palette() {
+    const s = getComputedStyle(document.documentElement);
+    const v = (n: string) => s.getPropertyValue(n).trim();
+    return {
+      ink: v('--color-ink'),
+      subtle: v('--color-ink-subtle'),
+      grid: v('--color-hairline'),
+      accent: v('--color-primary') || '#00754a',
+      accentSoft: v('--color-primary-soft') || '#d4e9e2',
+      success: v('--color-success') || '#00754a',
+    };
+  }
 
-  readonly dailyOption = computed(() => this.lineChart(
-    this.daily().map((d) => d.day),
-    this.daily().map((d) => d.revenue),
-  ));
+  readonly dailyOption = computed(() => {
+    this.chartTheme(); // re-run when the theme switches
+    return this.lineChart(
+      this.daily().map((d) => d.day),
+      this.daily().map((d) => d.revenue),
+    );
+  });
 
-  readonly monthlyOption = computed(() => this.lineChart(
-    this.monthly().map((m) => m.month),
-    this.monthly().map((m) => m.revenue),
-  ));
+  readonly monthlyOption = computed(() => {
+    this.chartTheme();
+    return this.lineChart(
+      this.monthly().map((m) => m.month),
+      this.monthly().map((m) => m.revenue),
+    );
+  });
 
-  readonly topOption = computed(() => ({
-    tooltip: { trigger: 'item' },
-    xAxis: { type: 'value' },
-    yAxis: {
-      type: 'category',
-      inverse: true,
-      data: this.topProducts().map((p) => p.productName),
-      axisLabel: { color: this.palette.subtle },
-    },
-    series: [{
-      type: 'bar',
-      data: this.topProducts().map((p) => p.unitsSold),
-      itemStyle: { color: this.palette.accent, borderRadius: [4, 4, 0, 0] },
-    }],
-    grid: { left: 90, right: 16, top: 8, bottom: 24 },
-    textStyle: { color: this.palette.subtle },
-  }));
+  readonly topOption = computed(() => {
+    this.chartTheme();
+    return {
+      tooltip: { trigger: 'item' },
+      xAxis: { type: 'value', splitLine: { lineStyle: { color: this.palette().grid } }, axisLabel: { color: this.palette().subtle } },
+      yAxis: {
+        type: 'category',
+        inverse: true,
+        data: this.topProducts().map((p) => p.productName),
+        axisLabel: { color: this.palette().subtle },
+      },
+      series: [{
+        type: 'bar',
+        data: this.topProducts().map((p) => p.unitsSold),
+        itemStyle: { color: this.palette().accent, borderRadius: [4, 4, 0, 0] },
+      }],
+      grid: { left: 90, right: 16, top: 8, bottom: 24 },
+      textStyle: { color: this.palette().subtle },
+    };
+  });
 
   constructor() {
+    // Re-them the charts whenever the theme toggles.
+    effect(() => {
+      this.themeSvc.theme();
+      this.chartTheme.update((v) => v + 1);
+    });
     this.refresh();
   }
 
@@ -189,20 +211,20 @@ export class DashboardPage {
   private lineChart(x: string[], y: number[]) {
     return {
       tooltip: { trigger: 'axis' },
-      xAxis: { type: 'category', data: x, axisLabel: { color: this.palette.subtle, rotate: 45 } },
-      yAxis: { type: 'value', splitLine: { lineStyle: { color: this.palette.grid } }, axisLabel: { color: this.palette.subtle } },
+      xAxis: { type: 'category', data: x, axisLabel: { color: this.palette().subtle, rotate: 45 } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: this.palette().grid } }, axisLabel: { color: this.palette().subtle } },
       grid: { left: 48, right: 16, top: 16, bottom: 48 },
       series: [
         {
           data: y,
           type: 'line',
           smooth: true,
-          lineStyle: { color: this.palette.accent, width: 2 },
-          itemStyle: { color: this.palette.accent },
-          areaStyle: { color: this.palette.accent, opacity: 0.15 },
+          lineStyle: { color: this.palette().accent, width: 2 },
+          itemStyle: { color: this.palette().accent },
+          areaStyle: { color: this.palette().accent, opacity: 0.15 },
         },
       ],
-      textStyle: { color: this.palette.subtle },
+      textStyle: { color: this.palette().subtle },
     };
   }
 }

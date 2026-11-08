@@ -30,9 +30,9 @@ import { prefersReducedMotion, revealPanel } from '../../shared/motion';
         <h1 class="type-display m-0 text-[28px] text-ink">Inventaire</h1>
         <p class="mt-1 mb-0 text-sm text-ink-subtle">Stock actuel par variante. Aucun comptage silencieux : chaque changement crée un mouvement.</p>
       </div>
-      <div class="flex gap-3 text-sm">
-        <a routerLink="/inventory/movements" class="text-ink-subtle no-underline hover:text-ink">Journal des mouvements</a>
-        <a routerLink="/inventory/low-stock" class="text-ink-subtle no-underline hover:text-ink">Stock faible</a>
+      <div class="flex gap-2">
+        <a routerLink="/inventory/movements" class="back-link" style="margin-bottom: 0;">Journal des mouvements</a>
+        <a routerLink="/inventory/low-stock" class="back-link" style="margin-bottom: 0;">Stock faible</a>
       </div>
     </div>
 

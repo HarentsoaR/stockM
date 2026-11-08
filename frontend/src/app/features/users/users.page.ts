@@ -58,7 +58,7 @@ import { Paginator } from '../../shared/pagination';
       </form>
 
       <div class="mt-3 overflow-x-auto">
-        <table class="w-full text-sm">
+        <table class="w-full text-sm table-stack">
           <thead>
             <tr class="text-left text-[12px] text-ink-tertiary">
               <th class="py-2 pr-3">Utilisateur</th><th class="py-2 pr-3">Rôle</th><th class="py-2 pr-3">Actif</th>
@@ -68,13 +68,14 @@ import { Paginator } from '../../shared/pagination';
           <tbody>
             @for (u of items(); track u.id) {
               <tr class="border-t border-hairline" [class.opacity-60]="!u.enabled">
-                <td class="py-2 pr-3">
-                  <strong class="text-ink">{{ u.displayName || u.username }}</strong> <span class="text-ink-tertiary">({{ u.username }} · {{ u.email || '—' }})</span>
+                <td class="py-2 pr-3 stack-full">
+                  <strong class="text-ink">{{ u.displayName || u.username }}</strong>
+                  <span class="block text-[12px] leading-4 text-ink-tertiary md:inline md:whitespace-nowrap">({{ u.username }} · {{ u.email || '—' }})</span>
                 </td>
                 <td class="py-2 pr-3"><span class="status-badge">{{ u.role }}</span></td>
-                <td class="py-2 pr-3">{{ u.enabled ? 'Oui' : 'Non' }}</td>
-                <td class="py-2 pr-3 text-ink-muted">{{ u.createdAt | appDate:'date' }}</td>
-                <td class="py-2 pr-3">
+                <td class="py-2 pr-3 text-ink-muted">{{ u.enabled ? 'Actif' : 'Inactif' }}</td>
+                <td class="py-2 pr-3 text-ink-muted stack-full text-[13px]">{{ u.createdAt | appDate:'date' }}</td>
+                <td class="py-2 pr-3 stack-full">
                   <div class="flex flex-wrap gap-1">
                     <button mat-button (click)="openEdit(u)">Modifier</button>
                     <button mat-button (click)="toggleEnabled(u)">{{ u.enabled ? 'Désactiver' : 'Activer' }}</button>

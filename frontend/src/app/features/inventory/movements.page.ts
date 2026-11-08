@@ -14,11 +14,15 @@ import { Paginator } from '../../shared/pagination';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatSelectModule, StoreDatePipe, Paginator],
   template: `
-    <h1 class="type-display m-0 text-[28px] text-ink">Journal des mouvements</h1>
-    <p class="mt-1 text-sm text-ink-subtle">
-      Journal immuable — lectures seules. Entrées, ventes, ajustements et retours.
-      <a routerLink="/inventory" class="text-ink-subtle hover:text-ink">← Inventaire</a>
-    </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="type-display m-0 text-[28px] text-ink">Journal des mouvements</h1>
+        <p class="mt-1 mb-0 text-sm text-ink-subtle">
+          Journal immuable — lectures seules. Entrées, ventes, ajustements et retours.
+        </p>
+      </div>
+      <a routerLink="/inventory" class="back-link">← Inventaire</a>
+    </div>
 
     <section class="card mt-4 p-4">
       <form [formGroup]="form" class="grid gap-3 sm:grid-cols-4">

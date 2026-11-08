@@ -14,6 +14,7 @@ import { gsap } from 'gsap';
 import { AuthStore } from '../../core/services/auth.store';
 import { ConfigStore } from '../../core/services/config.store';
 import { SessionService } from '../../core/services/session.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { UserRole } from '../../core/models/auth';
 import { prefersReducedMotion } from '../../shared/motion';
 
@@ -107,17 +108,39 @@ const NAV_ITEMS: NavItem[] = [
           {{ config.current()?.storeName || 'Gestion des vêtements' }}
         </span>
       </button>
-      <div data-testid="user-menu" class="ml-auto">
+      <div class="ml-auto flex items-center gap-2">
         <button
-          class="flex h-9 items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-3 text-[13px] font-medium text-ink hover:border-primary transition-colors active:scale-95"
-          [matMenuTriggerFor]="userMenu">
-          {{ auth.currentUser()?.displayName || auth.currentUser()?.username }}
-          <span class="status-badge">{{ roleLabel }}</span>
+          type="button"
+          class="grid h-9 w-9 place-items-center rounded-full border border-hairline-strong bg-surface-1 text-ink-muted hover:border-primary hover:text-primary transition-colors active:scale-95"
+          (click)="onToggleTheme($event)"
+          [attr.aria-label]="theme.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'"
+          [attr.aria-pressed]="theme.theme() === 'dark'"
+          data-testid="theme-toggle">
+          @if (theme.theme() === 'dark') {
+            <!-- sun (return to light) -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+          } @else {
+            <!-- moon (go dark) -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          }
         </button>
-        <mat-menu #userMenu="matMenu" xPosition="before">
-          <button mat-menu-item routerLink="/profile">Mon compte</button>
-          <button mat-menu-item (click)="logout()">Se déconnecter</button>
-        </mat-menu>
+        <div data-testid="user-menu">
+          <button
+            class="flex h-9 items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-3 text-[13px] font-medium text-ink hover:border-primary transition-colors active:scale-95"
+            [matMenuTriggerFor]="userMenu">
+            {{ auth.currentUser()?.displayName || auth.currentUser()?.username }}
+            <span class="status-badge">{{ roleLabel }}</span>
+          </button>
+          <mat-menu #userMenu="matMenu" xPosition="before">
+            <button mat-menu-item routerLink="/profile">Mon compte</button>
+            <button mat-menu-item (click)="logout()">Se déconnecter</button>
+          </mat-menu>
+        </div>
       </div>
     </header>
     <div class="relative grid min-h-0 grid-cols-1 lg:grid-cols-[220px_1fr]">
@@ -148,6 +171,7 @@ const NAV_ITEMS: NavItem[] = [
 export class MainLayout {
   readonly auth = inject(AuthStore);
   readonly config = inject(ConfigStore);
+  readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -211,6 +235,28 @@ export class MainLayout {
       this.closeDrawer();
     } else {
       this.drawerOpen.set(true);
+    }
+  }
+
+  /** Theme switch — icon morphs in (rotating), theme tokens swap instantly. */
+  onToggleTheme(ev: MouseEvent): void {
+    const mode = this.theme.toggle();
+    const btn = ev.currentTarget as HTMLElement | null;
+    const icon = btn?.querySelector('svg');
+    if (icon && !prefersReducedMotion()) {
+      gsap.fromTo(
+        icon,
+        { rotate: mode === 'dark' ? -90 : 90, scale: 0.5, autoAlpha: 0.3 },
+        {
+          rotate: 0,
+          scale: 1,
+          autoAlpha: 1,
+          duration: 0.35,
+          ease: 'back.out(1.7)',
+          clearProps: 'transform,opacity,visibility',
+          overwrite: 'auto',
+        },
+      );
     }
   }
 

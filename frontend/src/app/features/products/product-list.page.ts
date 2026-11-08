@@ -24,8 +24,8 @@ import { Paginator } from '../../shared/pagination';
         <h1 class="type-display m-0 text-[28px] text-ink">Produits</h1>
         <p class="mt-1 mb-0 text-sm text-ink-subtle">Catalogue, variantes, prix et références.</p>
       </div>
-      <div class="flex gap-2">
-        <a routerLink="/inventory" class="text-sm text-ink-subtle no-underline hover:text-ink">→ Inventaire</a>
+      <div class="flex items-center gap-2">
+        <a routerLink="/inventory" class="back-link" style="margin-bottom: 0;">Inventaire →</a>
         <button class="login-cta px-4 py-2 text-sm" (click)="showCreate.set(!showCreate())">
           {{ showCreate() ? 'Fermer' : 'Nouveau produit' }}
         </button>
