@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiError, ApiFieldError } from '../models/api';
+import { getErrorMessage } from './error-messages';
 
 const EMPTY_FIELD_ERRORS: ApiFieldError[] = [];
 
@@ -17,12 +18,15 @@ export function parseApiError(res: HttpErrorResponse): ApiError {
     typeof (body as Record<string, unknown>)['errorCode'] === 'string'
   ) {
     const b = body as Partial<ApiError>;
+    // `message` is the French staff-facing text; the raw backend wording is
+    // not exposed to the UI. The interceptor keeps toasting only non-silent
+    // errors, so any catch-block fallback `e?.message` is French by design.
     return {
       timestamp: b.timestamp ?? new Date().toISOString(),
       // res.status is the wire-level truth; backend field is informational.
       httpStatus: res.status || b.httpStatus || 0,
       errorCode: b.errorCode ?? 'INTERNAL_ERROR',
-      message: b.message ?? '',
+      message: getErrorMessage({ ...(b as ApiError), httpStatus: res.status } as ApiError),
       path: b.path ?? res.url ?? '',
       fieldErrors: Array.isArray(b.fieldErrors) ? b.fieldErrors : EMPTY_FIELD_ERRORS,
     };

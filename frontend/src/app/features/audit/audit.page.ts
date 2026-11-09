@@ -3,6 +3,11 @@ import { AuditLogApi } from '../../core/services/settings.api';
 import { AuditLogView } from '../../core/models/settings';
 import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
 import { Paginator } from '../../shared/pagination';
+import {
+  auditActionLabel as auditActionLabelOf,
+  auditDetailLabel,
+  auditEntityLabel as auditEntityLabelOf,
+} from '../../shared/labels';
 
 @Component({
   selector: 'app-audit',
@@ -26,9 +31,9 @@ import { Paginator } from '../../shared/pagination';
               <tr class="border-t border-hairline">
                 <td class="py-2 pr-3 text-ink-muted whitespace-nowrap">{{ a.createdAt | appDate }}</td>
                 <td class="py-2 pr-3">{{ a.actorName }}</td>
-                <td class="py-2 pr-3"><span class="status-badge">{{ a.action }}</span></td>
-                <td class="py-2 pr-3 text-ink-tertiary">{{ a.entityType }} · {{ a.entityId }}</td>
-                <td class="py-2 pr-3 text-ink-muted">{{ a.details || '—' }}</td>
+                <td class="py-2 pr-3"><span class="status-badge">{{ actionLabel(a.action) }}</span></td>
+                <td class="py-2 pr-3 text-ink-tertiary">{{ entityLabel(a.entityType) }} · {{ a.entityId }}</td>
+                <td class="py-2 pr-3 text-ink-muted">{{ detailLabel(a.action, a.details) }}</td>
               </tr>
             } @empty {
               <tr><td colspan="5" class="py-8 text-center text-ink-tertiary">Aucune entrée.</td></tr>
@@ -45,6 +50,17 @@ import { Paginator } from '../../shared/pagination';
 })
 export class AuditPage {
   private readonly api = inject(AuditLogApi);
+
+  /** Wire enum + English detail templates → French display text. */
+  actionLabel(action: string): string {
+    return auditActionLabelOf(action);
+  }
+  entityLabel(entityType: string): string {
+    return auditEntityLabelOf(entityType);
+  }
+  detailLabel(action: string, details: string | null): string {
+    return auditDetailLabel(action, details) || '—';
+  }
 
   readonly items = signal<AuditLogView[]>([]);
   readonly page = signal(0);

@@ -44,21 +44,25 @@ export const routes: Routes = [
         path: 'history/:saleId',
         loadComponent: () =>
           import('./features/history/sale-detail.page').then((m) => m.SaleDetailPage),
+        data: { roles: ['ADMIN', 'MANAGER', 'CASHIER', 'STOCK_MANAGER'] },
       },
       {
         path: 'inventory',
         loadComponent: () =>
           import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
+        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
       },
       {
         path: 'inventory/movements',
         loadComponent: () =>
           import('./features/inventory/movements.page').then((m) => m.MovementsPage),
+        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
       },
       {
         path: 'inventory/low-stock',
         loadComponent: () =>
           import('./features/inventory/low-stock.page').then((m) => m.LowStockPage),
+        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
       },
       {
         path: 'products',

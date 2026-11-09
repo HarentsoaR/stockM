@@ -20,9 +20,19 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage(res)).toContain('mot de passe');
   });
 
-  it('falls back to the raw message for unknown codes', () => {
+  it('never surfaces raw backend wording for unknown codes', () => {
     const res = parseApiError(new HttpErrorResponse({ status: 500, url: '/x', error: { errorCode: 'MYSTERY_CODE', message: 'weird text' } }));
-    expect(getErrorMessage(res)).toBe('weird text');
+    // Unknown codes — and unknown raw English messages — always land on the
+    // neutral French fallback so no English reaches the staff UI.
+    expect(getErrorMessage(res)).toBe("Cette opération n'a pas abouti. Vérifiez les données puis réessayez.");
+  });
+
+  it('maps known backend business-error codes to French', () => {
+    for (const code of ['ALREADY_CANCELLED', 'STOCK_INSUFFICIENT', 'LAST_ADMIN_PROTECTED', 'DISCOUNT_LIMIT_EXCEEDED'] as const) {
+      const res = parseApiError(new HttpErrorResponse({ status: 409, url: '/x', error: { errorCode: code, message: 'English raw text' } }));
+      expect(getErrorMessage(res)).not.toMatch(/English|raw|text/);
+      expect(/^[A-ZÀ-Ÿ]/.test(getErrorMessage(res))).toBe(true); // starts a French sentence
+    }
   });
 
   it('has a message even for errors with none', () => {

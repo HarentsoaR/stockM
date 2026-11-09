@@ -58,6 +58,10 @@ server:
         # CSRF-hardening (Step 30): the session cookie is sent with
         # cross-site GET navigations but never with cross-site POSTs.
         same-site: lax
+  shutdown:
+    # Graceful shutdown (Step 36): in-flight requests finish before the
+    # JVM stops (SIGTERM on `docker stop`), never mid-transaction.
+    graceful
   error:
     # Never leak stack traces or internals to clients (Phase 2 conventions).
     include-stacktrace: never

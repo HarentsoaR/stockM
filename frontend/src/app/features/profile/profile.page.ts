@@ -6,6 +6,7 @@ import { AuthStore } from '../../core/services/auth.store';
 import { ToastService } from '../../core/services/toast.service';
 import { UserView } from '../../core/models/settings';
 import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
+import { roleLabel as roleLabelOf } from '../../shared/labels';
 
 @Component({
   selector: 'app-profile',
@@ -22,7 +23,7 @@ import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
             <div class="flex justify-between border-b border-hairline pb-2"><dt class="text-ink-muted">Utilisateur</dt><dd class="m-0">{{ p.username }}</dd></div>
             <div class="flex justify-between border-b border-hairline pb-2"><dt class="text-ink-muted">Nom affiché</dt><dd class="m-0">{{ p.displayName || '—' }}</dd></div>
             <div class="flex justify-between border-b border-hairline pb-2"><dt class="text-ink-muted">Email</dt><dd class="m-0">{{ p.email || '—' }}</dd></div>
-            <div class="flex justify-between border-b border-hairline pb-2"><dt class="text-ink-muted">Rôle</dt><dd class="m-0"><span class="status-badge">{{ p.role }}</span></dd></div>
+            <div class="flex justify-between border-b border-hairline pb-2"><dt class="text-ink-muted">Rôle</dt><dd class="m-0"><span class="status-badge">{{ roleLabel(p.role) }}</span></dd></div>
             <div class="flex justify-between border-b border-hairline pb-2"><dt class="text-ink-muted">Actif</dt><dd class="m-0">{{ p.enabled ? 'Oui' : 'Non' }}</dd></div>
             <div class="flex justify-between"><dt class="text-ink-muted">Créé</dt><dd class="m-0">{{ p.createdAt | appDate:'date' }}</dd></div>
           </dl>
@@ -51,6 +52,10 @@ import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
   `,
 })
 export class ProfilePage {
+  /** Wire enum → French display label (display only). */
+  roleLabel(role: string): string {
+    return roleLabelOf(role);
+  }
   private readonly authApi = inject(AuthApi);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);

@@ -8,6 +8,7 @@ import { UserView } from '../../core/models/settings';
 import { UserRole } from '../../core/models/auth';
 import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
 import { Paginator } from '../../shared/pagination';
+import { roleLabel as roleLabelOf } from '../../shared/labels';
 
 @Component({
   selector: 'app-users',
@@ -38,10 +39,10 @@ import { Paginator } from '../../shared/pagination';
           </label>
           <label class="grid gap-1 text-[13px] text-ink-muted">Rôle
             <mat-select formControlName="role" panelClass="dark-panel">
-              <mat-option value="ADMIN">ADMIN</mat-option>
-              <mat-option value="MANAGER">MANAGER</mat-option>
-              <mat-option value="CASHIER">CASHIER</mat-option>
-              <mat-option value="STOCK_MANAGER">STOCK_MANAGER</mat-option>
+              <mat-option value="ADMIN">Administrateur</mat-option>
+              <mat-option value="MANAGER">Manager</mat-option>
+              <mat-option value="CASHIER">Caissier</mat-option>
+              <mat-option value="STOCK_MANAGER">Responsable stock</mat-option>
             </mat-select>
           </label>
           <label class="grid gap-1 text-[13px] text-ink-muted sm:col-span-2">Mot de passe (10–72) *
@@ -72,7 +73,7 @@ import { Paginator } from '../../shared/pagination';
                   <strong class="text-ink">{{ u.displayName || u.username }}</strong>
                   <span class="block text-[12px] leading-4 text-ink-tertiary md:inline md:whitespace-nowrap">({{ u.username }} · {{ u.email || '—' }})</span>
                 </td>
-                <td class="py-2 pr-3"><span class="status-badge">{{ u.role }}</span></td>
+                <td class="py-2 pr-3"><span class="status-badge">{{ roleLabel(u.role) }}</span></td>
                 <td class="py-2 pr-3 text-ink-muted">{{ u.enabled ? 'Actif' : 'Inactif' }}</td>
                 <td class="py-2 pr-3 text-ink-muted stack-full text-[13px]">{{ u.createdAt | appDate:'date' }}</td>
                 <td class="py-2 pr-3 stack-full">
@@ -107,10 +108,10 @@ import { Paginator } from '../../shared/pagination';
           </label>
           <label class="grid gap-1 text-[13px] text-ink-muted">Rôle
             <mat-select formControlName="role" panelClass="dark-panel">
-              <mat-option value="ADMIN">ADMIN</mat-option>
-              <mat-option value="MANAGER">MANAGER</mat-option>
-              <mat-option value="CASHIER">CASHIER</mat-option>
-              <mat-option value="STOCK_MANAGER">STOCK_MANAGER</mat-option>
+              <mat-option value="ADMIN">Administrateur</mat-option>
+              <mat-option value="MANAGER">Manager</mat-option>
+              <mat-option value="CASHIER">Caissier</mat-option>
+              <mat-option value="STOCK_MANAGER">Responsable stock</mat-option>
             </mat-select>
           </label>
           <label class="flex items-end gap-2 text-sm text-ink-muted">
@@ -193,6 +194,11 @@ export class UsersPage {
   goToPage(p: number): void {
     this.page.set(p);
     this.reload();
+  }
+
+  /** Wire enum → French display label (shared helper, display only). */
+  roleLabel(role: string): string {
+    return roleLabelOf(role);
   }
 
   create(): void {

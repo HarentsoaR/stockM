@@ -8,6 +8,7 @@ import { MovementType, MovementView } from '../../core/models/inventory';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
 import { Paginator } from '../../shared/pagination';
+import { movementDirectionLabel, movementTypeLabel } from '../../shared/labels';
 
 @Component({
   selector: 'app-movements',
@@ -40,8 +41,8 @@ import { Paginator } from '../../shared/pagination';
         <label class="grid gap-1 text-[13px] text-ink-muted">Sens
           <mat-select formControlName="direction" panelClass="dark-panel" (selectionChange)="reload()">
             <mat-option value="">Tous</mat-option>
-            <mat-option value="IN">IN (entrée)</mat-option>
-            <mat-option value="OUT">OUT (sortie)</mat-option>
+            <mat-option value="IN">Entrée</mat-option>
+            <mat-option value="OUT">Sortie</mat-option>
           </mat-select>
         </label>
         <label class="grid gap-1 text-[13px] text-ink-muted">Du
@@ -67,8 +68,8 @@ import { Paginator } from '../../shared/pagination';
                 <td class="py-2 pr-3 text-ink-muted">{{ m.createdAt | appDate }}</td>
                 <td class="py-2 pr-3">{{ m.productName }}</td>
                 <td class="py-2 pr-3 font-mono-refs">{{ m.variantReference }}</td>
-                <td class="py-2 pr-3">{{ m.movementType }}</td>
-                <td class="py-2 pr-3"><span class="status-badge">{{ m.direction }}</span></td>
+                <td class="py-2 pr-3">{{ typeLabel(m.movementType) }}</td>
+                <td class="py-2 pr-3"><span class="status-badge">{{ directionLabel(m.direction) }}</span></td>
                 <td class="py-2 pr-3">{{ m.quantity }}</td>
                 <td class="py-2 pr-3">{{ m.resultingQuantity }}</td>
                 <td class="py-2 pr-3 text-ink-muted">{{ m.createdBy }}</td>
@@ -130,5 +131,14 @@ export class MovementsPage {
   goToPage(p: number): void {
     this.page.set(p);
     this.reload();
+  }
+
+  /** Wire enum → French display label (display only). */
+  directionLabel(direction: string): string {
+    return movementDirectionLabel(direction);
+  }
+
+  typeLabel(type: string): string {
+    return movementTypeLabel(type);
   }
 }

@@ -2,8 +2,9 @@ import { ApiError } from '../models/api';
 
 /**
  * Translates backend ApiError codes into staff-facing French messages.
- * Falls back to the backend's own message when the code is unknown —
- * the backend already emits neutral, user-safe wording.
+ * Unknown business-error codes get their own mapping; anything unlisted falls
+ * back to a neutral French wording — raw backend (English) wording never
+ * reaches the UI.
  */
 export function getErrorMessage(error: ApiError): string {
   switch (error.errorCode) {
@@ -33,7 +34,49 @@ export function getErrorMessage(error: ApiError): string {
       return "Format d'image non supporté (JPG, PNG ou WebP uniquement).";
     case 'NETWORK_ERROR':
       return 'Le serveur est injoignable. Vérifiez la connexion au réseau local.';
+    /* Backend business-error codes (English enum values on the wire). */
+    case 'ALREADY_CANCELLED':
+      return 'Cette vente est déjà annulée.';
+    case 'CATEGORY_CODE_ALREADY_USED':
+      return 'Ce code catégorie existe déjà.';
+    case 'COLOR_ALREADY_USED':
+      return 'Cette couleur existe déjà.';
+    case 'COLOR_NOT_ALLOWED':
+      return "Cette catégorie n'accepte pas de couleurs.";
+    case 'DISCOUNT_LIMIT_EXCEEDED':
+      return 'La remise dépasse le plafond autorisé.';
+    case 'DUPLICATE_VARIANT_LINE':
+      return 'Cet article figure déjà dans le panier.';
+    case 'EMAIL_ALREADY_USED':
+      return 'Cet email est déjà utilisé.';
+    case 'INVALID_MOVEMENT_TYPE':
+      return 'Type de mouvement invalide.';
+    case 'LAST_ADMIN_PROTECTED':
+      return 'Impossible de désactiver le dernier administrateur.';
+    case 'MODEL_ALREADY_USED':
+      return 'Ce modèle existe déjà.';
+    case 'MODEL_CATEGORY_MISMATCH':
+      return "Le modèle n'appartient pas à cette catégorie.";
+    case 'PAYMENT_INSUFFICIENT':
+      return 'Le montant reçu est insuffisant pour couvrir le total.';
+    case 'PRICE_OVERRIDE_INVALID':
+      return 'Le prix saisi dépasse le prix catalogue autorisé.';
+    case 'PRODUCT_NAME_ALREADY_USED':
+      return 'Ce nom de produit est déjà utilisé.';
+    case 'REFERENCE_ALREADY_USED':
+      return 'Cette référence existe déjà.';
+    case 'SIZE_ALREADY_USED':
+      return 'Cette taille existe déjà.';
+    case 'STOCK_INSUFFICIENT':
+      return 'Stock insuffisant pour cet article.';
+    case 'USERNAME_ALREADY_USED':
+      return 'Cet identifiant utilisateur existe déjà.';
+    case 'VARIANT_NOT_SELLABLE':
+      return "Cet article n'est plus vendable.";
+    case 'INTERNAL_ERROR':
+      return "Une erreur inattendue s'est produite. Réessayez.";
     default:
-      return error.message || "Une erreur inattendue s'est produite.";
+      // Never surface raw backend (English) wording.
+      return "Cette opération n'a pas abouti. Vérifiez les données puis réessayez.";
   }
 }

@@ -17,6 +17,7 @@ import { SessionService } from '../../core/services/session.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { UserRole } from '../../core/models/auth';
 import { prefersReducedMotion } from '../../shared/motion';
+import { roleLabel as roleLabelOf } from '../../shared/labels';
 
 interface NavItem {
   path: string;
@@ -27,7 +28,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { path: '/dashboard', label: 'Tableau de bord', roles: ['ADMIN', 'MANAGER'] },
   { path: '/pos', label: 'Encaissement', roles: [] },
-  { path: '/inventory', label: 'Inventaire', roles: [] },
+  { path: '/inventory', label: 'Inventaire', roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
   { path: '/history', label: 'Historique des ventes', roles: [] },
   { path: '/products', label: 'Produits', roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
   { path: '/users', label: 'Utilisateurs', roles: ['ADMIN'] },
@@ -284,10 +285,7 @@ export class MainLayout {
   }
 
   get roleLabel(): string {
-    const role = this.auth.currentUser()?.role ?? '';
-    return (
-      ({ ADMIN: 'Admin', MANAGER: 'Gestion', CASHIER: 'Caisse', STOCK_MANAGER: 'Stock' } as Record<string, string>)[role] ?? role
-    );
+    return roleLabelOf(this.auth.currentUser()?.role ?? '');
   }
 
   /** Clicking the store name returns to the role landing. */

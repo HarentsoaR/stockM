@@ -1,5 +1,6 @@
 package com.store.management.users;
 
+import com.store.management.users.dto.AdminPasswordResetRequest;
 import com.store.management.users.dto.PasswordChangeRequest;
 import com.store.management.users.dto.UserCreateRequest;
 import com.store.management.users.dto.UserUpdateRequest;
@@ -94,7 +95,7 @@ public class UserAdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN')")
     public void resetPassword(@PathVariable UUID userId,
-                              @Valid @RequestBody PasswordChangeRequest request) {
+                              @Valid @RequestBody AdminPasswordResetRequest request) {
         userAdminService.resetPassword(userId, request.newPassword());
     }
 }

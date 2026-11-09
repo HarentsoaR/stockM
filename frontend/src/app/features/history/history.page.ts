@@ -10,6 +10,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
 import { Paginator } from '../../shared/pagination';
 import { AuthStore } from '../../core/services/auth.store';
+import { paymentMethodLabel } from '../../shared/labels';
 import { ConfirmService } from '../../shared/confirm-dialog';
 
 @Component({
@@ -95,7 +96,7 @@ import { ConfirmService } from '../../shared/confirm-dialog';
                     </td>
                     <td class="py-3 pr-3 text-ink-muted">{{ s.createdAt | appDate }}</td>
                     <td class="py-3 pr-3">{{ s.cashierName || '—' }}</td>
-                    <td class="py-3 pr-3">{{ s.paymentMethod }}</td>
+                    <td class="py-3 pr-3">{{ paymentLabel(s.paymentMethod) }}</td>
                     <td class="py-3 pr-3 text-ink-muted">{{ s.totalDiscount | appMoney }}</td>
                     <td class="py-3 pr-3 font-medium text-ink">{{ s.total | appMoney }}</td>
                     <td class="py-3 pr-3">
@@ -145,6 +146,10 @@ import { ConfirmService } from '../../shared/confirm-dialog';
   `,
 })
 export class HistoryPage {
+  /** Wire enum → French display label (display only). */
+  paymentLabel(method: string): string {
+    return paymentMethodLabel(method);
+  }
   private readonly api = inject(SalesApi);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
