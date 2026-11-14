@@ -242,8 +242,25 @@ public class ReceiptService {
         };
     }
 
-    /** French money: decimal comma, € for EUR, raw ISO code otherwise. */
+    /**
+     * French money: decimal comma, € for EUR, raw ISO code otherwise.
+     * Malagasy Ariary (ISO MGA; legacy free-text ARI) renders in Malagasy
+     * format: space-grouped thousands + "Ar" (« 12 500 Ar ») — decimals kept
+     * only when the amount has some. Mirrors the frontend MoneyPipe.
+     */
     private String money(BigDecimal amount, String currency) {
+        if ("MGA".equalsIgnoreCase(currency) || "ARI".equalsIgnoreCase(currency)) {
+            String plain = amount.toPlainString();
+            String whole = plain.split("\\.", 2)[0];
+            StringBuilder grouped = new StringBuilder();
+            for (int i = 0; i < whole.length(); i++) {
+                if (i > 0 && (whole.length() - i) % 3 == 0) grouped.append(' ');
+                grouped.append(whole.charAt(i));
+            }
+            int dot = plain.indexOf('.');
+            String digits = dot >= 0 ? grouped + plain.substring(dot).replace('.', ',') : grouped.toString();
+            return digits + " Ar";
+        }
         String digits = amount.toPlainString().replace('.', ',');
         return "EUR".equalsIgnoreCase(currency) ? digits + " €" : digits + " " + currency;
     }

@@ -20,7 +20,8 @@ import { SettingsView } from '../../core/models/settings';
           <input formControlName="storeName" class="login-input" />
         </label>
         <label class="grid gap-1 text-[13px] text-ink-muted">Devise (ISO 3 lettres) *
-          <input formControlName="currency" class="login-input w-28" maxlength="3" />
+          <input formControlName="currency" class="login-input w-28" maxlength="3" placeholder="MGA" />
+          <span class="text-[11px] text-ink-tertiary">Ariary : MGA — affiché « 12 500 Ar ». Euro : EUR.</span>
         </label>
         <label class="grid gap-1 text-[13px] text-ink-muted">Adresse (max 255)
           <input formControlName="address" class="login-input" />
