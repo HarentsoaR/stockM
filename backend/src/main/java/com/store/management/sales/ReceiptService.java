@@ -174,6 +174,13 @@ public class ReceiptService {
                 }
                 y = row(out, "TOTAL", money(sale.getTotal(), s.getCurrency()), 11.5f, true, HOUSE, HOUSE, y - 3f);
 
+                /* FMG equivalent (1 Ar = 5 FMG) — Malagasy dual display,
+                 * only when the store currency is the Ariary. */
+                if ("MGA".equalsIgnoreCase(s.getCurrency()) || "ARI".equalsIgnoreCase(s.getCurrency())) {
+                    String fmg = "Soit " + fmg(sale.getTotal());
+                    y = text(out, fmg, right(fmg, regular(), 6.4f, rightEdge), y - 1f, 6.4f, regular(), GRAY);
+                }
+
                 y = rule(out, y - 4, HOUSE, 0.9f) - 8f;
 
                 /* ---- Payments ---- */
@@ -250,19 +257,31 @@ public class ReceiptService {
      */
     private String money(BigDecimal amount, String currency) {
         if ("MGA".equalsIgnoreCase(currency) || "ARI".equalsIgnoreCase(currency)) {
-            String plain = amount.toPlainString();
-            String whole = plain.split("\\.", 2)[0];
-            StringBuilder grouped = new StringBuilder();
-            for (int i = 0; i < whole.length(); i++) {
-                if (i > 0 && (whole.length() - i) % 3 == 0) grouped.append(' ');
-                grouped.append(whole.charAt(i));
-            }
-            int dot = plain.indexOf('.');
-            String digits = dot >= 0 ? grouped + plain.substring(dot).replace('.', ',') : grouped.toString();
-            return digits + " Ar";
+            return malagasyDigits(amount) + " Ar";
         }
         String digits = amount.toPlainString().replace('.', ',');
         return "EUR".equalsIgnoreCase(currency) ? digits + " €" : digits + " " + currency;
+    }
+
+    /**
+     * FMG (franc malgache) equivalent of an Ariary amount: exactly ×5, same
+     * Malagasy formatting — « 12,50 Ar » ↔ « Soit 62,50 FMG ».
+     */
+    private String fmg(BigDecimal ariary) {
+        return malagasyDigits(ariary.multiply(BigDecimal.valueOf(5))) + " FMG";
+    }
+
+    /** Space-grouped thousands, decimal comma, decimals only when fractional. */
+    private String malagasyDigits(BigDecimal amount) {
+        String plain = amount.toPlainString();
+        String whole = plain.split("\\.", 2)[0];
+        StringBuilder grouped = new StringBuilder();
+        for (int i = 0; i < whole.length(); i++) {
+            if (i > 0 && (whole.length() - i) % 3 == 0) grouped.append(' ');
+            grouped.append(whole.charAt(i));
+        }
+        int dot = plain.indexOf('.');
+        return dot >= 0 ? grouped + plain.substring(dot).replace('.', ',') : grouped.toString();
     }
 
     /** WinAnsi-safe cleanup (PDType1Font.HELVETICA cannot render everything). */
