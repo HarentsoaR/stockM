@@ -18,6 +18,7 @@ import { InventoryItemView } from '../../core/models/inventory';
 import { CategoryView } from '../../core/models/catalog';
 import { PaymentMethod, SaleView } from '../../core/models/sales';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { ConfigStore } from '../../core/services/config.store';
 import { Paginator } from '../../shared/pagination';
 import { AuthStore } from '../../core/services/auth.store';
 
@@ -321,6 +322,7 @@ export class PosPage {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthStore);
+  private readonly config = inject(ConfigStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly catalog = signal<InventoryItemView[]>([]);
@@ -355,12 +357,20 @@ export class PosPage {
     return map;
   });
 
-  /** Cash presets: exact total, then the next round multiples ≥ total. */
+  /**
+   * Cash presets: exact total, then the next denomination ≥ total.
+   * Malagasy Ariary banknotes/coins: 100, 200, 500, 1000, 2000, 5000,
+   * 10000, 20000 Ar (other currencies keep round multiples).
+   */
   readonly quickCash = computed<number[]>(() => {
     const total = this.provisionalTotal();
     if (total <= 0) return [];
-    const out = new Set<number>([Math.ceil(total * 100) / 100]);
-    for (const step of [5, 10, 20, 50, 100]) {
+    const cur = (this.config.current()?.currency ?? 'EUR').toUpperCase();
+    const ariary = cur === 'MGA' || cur === 'ARI';
+    const out = new Set<number>([ariary ? Math.ceil(total) : Math.ceil(total * 100) / 100]);
+    for (const step of ariary
+      ? [100, 200, 500, 1000, 2000, 5000, 10000, 20000]
+      : [5, 10, 20, 50, 100]) {
       const v = Math.ceil(total / step) * step;
       if (v > total) out.add(v);
     }

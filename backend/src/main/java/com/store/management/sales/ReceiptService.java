@@ -252,12 +252,13 @@ public class ReceiptService {
     /**
      * French money: decimal comma, € for EUR, raw ISO code otherwise.
      * Malagasy Ariary (ISO MGA; legacy free-text ARI) renders in Malagasy
-     * format: space-grouped thousands + "Ar" (« 12 500 Ar ») — decimals kept
-     * only when the amount has some. Mirrors the frontend MoneyPipe.
+     * format: space-grouped thousands + "Ar" (« 12 500 Ar »). Denominations
+     * run 100..20000 Ar — a non-decimal currency: no decimal comma, rounded
+     * to the nearest ariary. Mirrors the frontend MoneyPipe.
      */
     private String money(BigDecimal amount, String currency) {
         if ("MGA".equalsIgnoreCase(currency) || "ARI".equalsIgnoreCase(currency)) {
-            return malagasyDigits(amount) + " Ar";
+            return malagasyDigits(wholeAriary(amount)) + " Ar";
         }
         String digits = amount.toPlainString().replace('.', ',');
         return "EUR".equalsIgnoreCase(currency) ? digits + " €" : digits + " " + currency;
@@ -265,10 +266,15 @@ public class ReceiptService {
 
     /**
      * FMG (franc malgache) equivalent of an Ariary amount: exactly ×5, same
-     * Malagasy formatting — « 12,50 Ar » ↔ « Soit 62,50 FMG ».
+     * Malagasy formatting — « 12 500 Ar » ↔ « Soit 62 500 FMG ».
      */
     private String fmg(BigDecimal ariary) {
-        return malagasyDigits(ariary.multiply(BigDecimal.valueOf(5))) + " FMG";
+        return malagasyDigits(wholeAriary(ariary.multiply(BigDecimal.valueOf(5)))) + " FMG";
+    }
+
+    /** Ariary banknotes are 100..20000 Ar: whole ariary only (half-up). */
+    private BigDecimal wholeAriary(BigDecimal amount) {
+        return amount.setScale(0, java.math.RoundingMode.HALF_UP);
     }
 
     /** Space-grouped thousands, decimal comma, decimals only when fractional. */
