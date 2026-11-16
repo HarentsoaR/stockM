@@ -32,7 +32,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Inventory API (Steps 14-16). Writes: ADMIN / MANAGER / STOCK_MANAGER.
+ * Inventory API (Steps 14-16). Writes: ADMIN / MANAGER.
  * Reads: any authenticated user (cashiers browse the inventory too).
  */
 @RestController
@@ -52,7 +52,7 @@ public class InventoryController {
     @Operation(summary = "Add stock to a variant (records a movement)")
     @PostMapping("/stock-in")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public MovementView stockIn(@Valid @RequestBody StockInRequest request) {
         return inventoryService.stockIn(request, currentUser());
     }
@@ -60,7 +60,7 @@ public class InventoryController {
     @Operation(summary = "Manual adjustment (increase/decrease, reason required)")
     @PostMapping("/adjustments")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public MovementView adjust(@Valid @RequestBody AdjustmentRequest request) {
         return inventoryService.adjust(request, currentUser());
     }

@@ -127,7 +127,7 @@ export class LoginPage {
       const user = await this.session.login(this.form.getRawValue());
       const rawReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
       const returnUrl = rawReturnUrl?.startsWith('/') ? rawReturnUrl : null;
-      const fallback = user.role === 'CASHIER' ? '/pos' : user.role === 'STOCK_MANAGER' ? '/inventory' : '/dashboard';
+      const fallback = user.role === 'CASHIER' ? '/pos' : '/dashboard';
       await this.router.navigate([returnUrl ?? fallback]);
     } catch (err) {
       // AUTH_FAILED is surfaced here (login is silent to the interceptor to

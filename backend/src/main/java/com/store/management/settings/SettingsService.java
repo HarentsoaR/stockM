@@ -57,11 +57,13 @@ public class SettingsService {
     /** Safe configuration for ANY authenticated user — no secrets by design. */
     public record ConfigView(
             String storeName, String address, String phone, String email,
-            String currency, String receiptFooter, String timeZone) {
+            String currency, String receiptFooter, String timeZone,
+            int lowStockThreshold) {
 
         public static ConfigView from(StoreSettings s) {
             return new ConfigView(s.getStoreName(), s.getAddress(), s.getPhone(),
-                    s.getEmail(), s.getCurrency(), s.getReceiptFooter(), s.getTimeZone());
+                    s.getEmail(), s.getCurrency(), s.getReceiptFooter(), s.getTimeZone(),
+                    s.getLowStockThreshold());
         }
     }
 

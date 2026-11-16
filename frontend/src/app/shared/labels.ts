@@ -8,7 +8,6 @@ export const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Administrateur',
   MANAGER: 'Manager',
   CASHIER: 'Caissier',
-  STOCK_MANAGER: 'Responsable stock',
 };
 
 export function roleLabel(role: string | null | undefined): string {

@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { AuthStore } from '../../core/services/auth.store';
 import { landingPathForRole } from '../../core/guards/auth.guard';
 
-/** Role-aware landing: CASHIER → /pos, STOCK_MANAGER → /inventory, else /dashboard. */
+/** Role-aware landing: CASHIER → /pos, else /dashboard. */
 @Component({
   selector: 'app-landing',
   changeDetection: ChangeDetectionStrategy.OnPush,

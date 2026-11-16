@@ -1,32 +1,27 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { InventoryApi } from '../../core/services/inventory.api';
 import { MovementType, MovementView } from '../../core/models/inventory';
-import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
 import { Paginator } from '../../shared/pagination';
 import { movementDirectionLabel, movementTypeLabel } from '../../shared/labels';
 
+/**
+ * Embedded immutable movement journal (tab « Mouvements » of the Products
+ * & stock page). Header lives in the parent.
+ */
 @Component({
-  selector: 'app-movements',
+  selector: 'app-movement-journal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatSelectModule, StoreDatePipe, Paginator],
+  imports: [ReactiveFormsModule, MatButtonModule, MatSelectModule, StoreDatePipe, Paginator],
   template: `
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="type-display m-0 text-[28px] text-ink">Journal des mouvements</h1>
-        <p class="mt-1 mb-0 text-sm text-ink-subtle">
-          Journal immuable — lectures seules. Entrées, ventes, ajustements et retours.
-        </p>
-      </div>
-      <a routerLink="/inventory" class="back-link">← Inventaire</a>
-    </div>
-
-    <section class="card mt-4 p-4">
-      <form [formGroup]="form" class="grid gap-3 sm:grid-cols-4">
+    <section class="card p-4">
+      <p class="m-0 text-[13px] text-ink-subtle">
+        Journal immuable — lectures seules. Entrées, ventes, ajustements et retours.
+      </p>
+      <form [formGroup]="form" class="mt-3 grid gap-3 sm:grid-cols-4">
         <label class="grid gap-1 text-[13px] text-ink-muted">Type
           <mat-select formControlName="type" panelClass="dark-panel" (selectionChange)="reload()">
             <mat-option value="">Tous</mat-option>
@@ -87,7 +82,7 @@ import { movementDirectionLabel, movementTypeLabel } from '../../shared/labels';
     </section>
   `,
 })
-export class MovementsPage {
+export class MovementJournal {
   private readonly api = inject(InventoryApi);
   private readonly fb = inject(FormBuilder);
 

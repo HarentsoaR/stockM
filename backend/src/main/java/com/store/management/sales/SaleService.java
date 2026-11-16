@@ -465,7 +465,7 @@ public class SaleService {
     }
 
     private void requireCanRead(Sale sale, User actor) {
-        if (Set.of("ADMIN", "MANAGER", "STOCK_MANAGER").contains(actor.getRole().name())) {
+        if (Set.of("ADMIN", "MANAGER").contains(actor.getRole().name())) {
             return;
         }
         if (!sale.getCashier().getId().equals(actor.getId())) {

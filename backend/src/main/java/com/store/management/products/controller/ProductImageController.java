@@ -28,7 +28,7 @@ import java.util.UUID;
 /**
  * Product image (Phase 5, Step 12). One image per product, stored on disk
  * under the external storage root; the DB keeps the relative path only.
- * Upload/replace: ADMIN / MANAGER / STOCK_MANAGER; retrieval: any
+ * Upload/replace: ADMIN / MANAGER; retrieval: any
  * authenticated user (browser <img> tags work with the session cookie).
  */
 @RestController
@@ -47,7 +47,7 @@ public class ProductImageController {
 
     @Operation(summary = "Upload / replace the product picture (jpg, png, webp; max 5 MB)")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public Map<String, String> upload(@PathVariable UUID productId,
                                       @RequestParam("file") MultipartFile file) {
         Product product = requireProduct(productId);
@@ -84,7 +84,7 @@ public class ProductImageController {
 
     @Operation(summary = "Remove the product picture (idempotent)")
     @DeleteMapping
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ResponseEntity<Void> delete(@PathVariable UUID productId) {
         Product product = requireProduct(productId);
         String previous = product.getImagePath();

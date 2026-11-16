@@ -186,7 +186,7 @@ class Phase13HardeningIntegrationTest {
                 "GET /api/v1/audit-log", 403,
                 "GET /api/v1/dashboard/summary", 403,
                 "GET /api/v1/users", 403);
-        for (String role : List.of("CASHIER", "STOCK_MANAGER")) {
+        for (String role : List.of("CASHIER")) {
             for (Map.Entry<String, Integer> e : expectations.entrySet()) {
                 String url = e.getKey().split(" ")[1];
                 MvcResult r = getAs("u-" + role + "-" + uid(), role, url);

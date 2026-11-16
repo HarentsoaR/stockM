@@ -36,7 +36,7 @@ import java.util.List;
 public class SecurityConfig {
 
     /** Permission matrix (Step 8 starter roles — refined with the shop workflow). */
-    public static final String[] ROLES_CATALOG_WRITE = {"ADMIN", "MANAGER", "STOCK_MANAGER"};
+    public static final String[] ROLES_CATALOG_WRITE = {"ADMIN", "MANAGER"};
 
     @Bean
     public PasswordEncoder passwordEncoder() {

@@ -1,5 +1,5 @@
 /** Mirrors com.store.management.users.UserRole. */
-export type UserRole = 'ADMIN' | 'MANAGER' | 'CASHIER' | 'STOCK_MANAGER';
+export type UserRole = 'ADMIN' | 'MANAGER' | 'CASHIER';
 
 /** GET /api/v1/auth/{login? no, /me} response. */
 export interface CurrentUser {

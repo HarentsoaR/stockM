@@ -43,6 +43,8 @@ export interface ConfigView {
   currency: string;
   receiptFooter: string;
   timeZone: string;
+  /** Badge thresholds for stock views — safe to expose (no secret). */
+  lowStockThreshold: number;
 }
 
 /** GET /api/v1/users (ADMIN). */

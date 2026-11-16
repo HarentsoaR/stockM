@@ -46,13 +46,11 @@ export const roleGuard: CanActivateFn = (route) => {
   return router.createUrlTree([landingPathForRole(authStore.currentUser()?.role ?? null)]);
 };
 
-/** Role-aware landing page: cashiers land on the POS, stock managers on inventory. */
+/** Role-aware landing page: cashiers land on the POS, everyone else on the dashboard. */
 export function landingPathForRole(role: string | null): string {
   switch (role) {
     case 'CASHIER':
       return '/pos';
-    case 'STOCK_MANAGER':
-      return '/inventory';
     default:
       return '/dashboard';
   }

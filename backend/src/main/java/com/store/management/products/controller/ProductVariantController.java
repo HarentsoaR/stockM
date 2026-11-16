@@ -74,14 +74,14 @@ public class ProductVariantController {
     @Operation(summary = "Create a variant for a product (stock always starts at 0)")
     @PostMapping("/products/{productId}/variants")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public VariantView create(@PathVariable UUID productId, @Valid @RequestBody VariantCreateRequest request) {
         return variantService.create(productId, request);
     }
 
     @Operation(summary = "Update a variant (attributes, price, archive)")
     @PutMapping("/variants/{variantId}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public VariantView update(@PathVariable UUID variantId, @Valid @RequestBody VariantUpdateRequest request) {
         return variantService.update(variantId, request);
     }

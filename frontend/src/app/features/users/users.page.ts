@@ -42,7 +42,6 @@ import { roleLabel as roleLabelOf } from '../../shared/labels';
               <mat-option value="ADMIN">Administrateur</mat-option>
               <mat-option value="MANAGER">Manager</mat-option>
               <mat-option value="CASHIER">Caissier</mat-option>
-              <mat-option value="STOCK_MANAGER">Responsable stock</mat-option>
             </mat-select>
           </label>
           <label class="grid gap-1 text-[13px] text-ink-muted sm:col-span-2">Mot de passe (10–72) *
@@ -111,7 +110,6 @@ import { roleLabel as roleLabelOf } from '../../shared/labels';
               <mat-option value="ADMIN">Administrateur</mat-option>
               <mat-option value="MANAGER">Manager</mat-option>
               <mat-option value="CASHIER">Caissier</mat-option>
-              <mat-option value="STOCK_MANAGER">Responsable stock</mat-option>
             </mat-select>
           </label>
           <label class="flex items-end gap-2 text-sm text-ink-muted">

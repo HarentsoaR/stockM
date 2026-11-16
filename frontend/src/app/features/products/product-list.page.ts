@@ -3,7 +3,6 @@ import { FormsModule, ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
 import { CatalogDataApi, ProductsApi } from '../../core/services/products.api';
 import { ToastService } from '../../core/services/toast.service';
@@ -15,21 +14,15 @@ import { Paginator } from '../../shared/pagination';
   selector: 'app-product-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule, ReactiveFormsModule, RouterLink, MatButtonModule, MatDialogModule,
+    FormsModule, ReactiveFormsModule, RouterLink, MatButtonModule,
     MatSelectModule, MatCheckboxModule, MoneyPipe, Paginator,
   ],
   template: `
     <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="type-display m-0 text-[28px] text-ink">Produits</h1>
-        <p class="mt-1 mb-0 text-sm text-ink-subtle">Catalogue, variantes, prix et références.</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <a routerLink="/inventory" class="back-link" style="margin-bottom: 0;">Inventaire →</a>
-        <button class="login-cta px-4 py-2 text-sm" (click)="showCreate.set(!showCreate())">
-          {{ showCreate() ? 'Fermer' : 'Nouveau produit' }}
-        </button>
-      </div>
+      <p class="m-0 text-sm text-ink-subtle">Catalogue, variantes, prix et références.</p>
+      <button class="login-cta px-4 py-2 text-sm" (click)="showCreate.set(!showCreate())">
+        {{ showCreate() ? 'Fermer' : 'Nouveau produit' }}
+      </button>
     </div>
 
     @if (showCreate()) {
@@ -138,7 +131,6 @@ export class ProductListPage {
   private readonly catalogApi = inject(CatalogDataApi);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
-  private readonly dialog = inject(MatDialog);
 
   readonly items = signal<ProductSummaryView[]>([]);
   readonly page = signal(0);

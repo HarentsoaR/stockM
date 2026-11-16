@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { InventoryApi } from '../../core/services/inventory.api';
 import { CatalogDataApi, ProductsApi } from '../../core/services/products.api';
-import { SettingsApi } from '../../core/services/settings.api';
+import { ConfigStore } from '../../core/services/config.store';
 import { ToastService } from '../../core/services/toast.service';
 import { InventoryItemView } from '../../core/models/inventory';
 import { CategoryView, ColorView, ModelView, SizeSystem, SizeView } from '../../core/models/catalog';
@@ -14,10 +14,15 @@ import { Paginator } from '../../shared/pagination';
 import { AuthStore } from '../../core/services/auth.store';
 import { prefersReducedMotion, revealPanel } from '../../shared/motion';
 
+/**
+ * Embedded stock table (tab « Stock par article » of the Products & stock
+ * page). Header lives in the parent — this component is only the filter +
+ * table + the three inline action panels (entrée, ajustement, historique).
+ */
 @Component({
-  selector: 'app-inventory',
+  selector: 'app-inventory-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatSelectModule, MoneyPipe, Paginator],
+  imports: [ReactiveFormsModule, MatButtonModule, MatSelectModule, MoneyPipe, Paginator],
   styles: `
     /* Row hover — the table is interactive (Entrée/Ajustement), the hover
        confirms the row is the target. */
@@ -25,18 +30,7 @@ import { prefersReducedMotion, revealPanel } from '../../shared/motion';
     tbody tr:hover { background: var(--color-surface-2); }
   `,
   template: `
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="type-display m-0 text-[28px] text-ink">Inventaire</h1>
-        <p class="mt-1 mb-0 text-sm text-ink-subtle">Stock actuel par variante. Aucun comptage silencieux : chaque changement crée un mouvement.</p>
-      </div>
-      <div class="flex gap-2">
-        <a routerLink="/inventory/movements" class="back-link" style="margin-bottom: 0;">Journal des mouvements</a>
-        <a routerLink="/inventory/low-stock" class="back-link" style="margin-bottom: 0;">Stock faible</a>
-      </div>
-    </div>
-
-    <section class="card mt-4 p-4">
+    <section class="card p-4">
       <form [formGroup]="filterForm" class="grid gap-3 sm:grid-cols-5">
         <label class="grid gap-1 text-[13px] text-ink-muted">Recherche
           <input formControlName="search" class="login-input" placeholder="Produit / référence" (input)="reload()" />
@@ -59,7 +53,10 @@ import { prefersReducedMotion, revealPanel } from '../../shared/motion';
             @for (s of allSizes(); track s.id) { <mat-option [value]="s.id">{{ s.label }} ({{ s.system }})</mat-option> }
           </mat-select>
         </label>
-        <div class="flex items-end gap-2">
+        <div class="flex items-end gap-3">
+          <label class="flex items-center gap-2 text-sm text-ink-muted">
+            <input type="checkbox" formControlName="lowOnly" (change)="onLowOnlyChange()" /> Stock faible
+          </label>
           <label class="flex items-center gap-2 text-sm text-ink-muted">
             <input type="checkbox" formControlName="includeArchived" (change)="reload()" /> Archivés
           </label>
@@ -126,6 +123,10 @@ import { prefersReducedMotion, revealPanel } from '../../shared/motion';
     @if (stockInTarget(); as target) {
       <section data-stockin class="card mt-4 p-4 border-l-4" style="border-left-color: var(--color-success);">
         <h2 class="m-0 text-base text-ink">Entrée de stock — {{ target.productName }} ({{ target.reference }})</h2>
+        <p class="mt-1 mb-0 text-[13px] text-ink-subtle">
+          Marchandise qui rentre (achat fournisseur, entrée initiale). Stock après :
+          <strong class="text-ink">{{ stockInPreview()?.from }} → {{ stockInPreview()?.to }}</strong>
+        </p>
         <form [formGroup]="stockInForm" (ngSubmit)="submitStockIn()" class="mt-3 grid gap-3 sm:grid-cols-4">
           <label class="grid gap-1 text-[13px] text-ink-muted">Quantité (1–100000)
             <input formControlName="quantity" type="number" min="1" class="login-input" />
@@ -152,13 +153,20 @@ import { prefersReducedMotion, revealPanel } from '../../shared/motion';
 
     @if (adjustTarget(); as target) {
       <section data-adjust class="card mt-4 p-4">
-        <h2 class="m-0 text-base text-ink">Ajustement — {{ target.productName }} ({{ target.reference }})</h2>
-        <p class="mt-1 mb-0 text-[13px] text-ink-subtle">Stock actuel : {{ target.stockQuantity }}. Tout ajustement exige un motif.</p>
+        <h2 class="m-0 text-base text-ink">Ajustement de stock — {{ target.productName }} ({{ target.reference }})</h2>
+        <p class="mt-1 mb-0 text-[13px] text-ink-subtle">
+          Les ventes en caisse déduisent déjà le stock automatiquement ; utilisez un ajustement
+          pour corriger une erreur (inventaire, casse, retour). Le motif est enregistré dans le journal.
+        </p>
+        <p class="mt-1 mb-0 text-[13px] text-ink-subtle">
+          Stock après ajustement :
+          <strong class="text-ink">{{ adjustPreview()?.from }} → {{ adjustPreview()?.to }}</strong>
+        </p>
         <form [formGroup]="adjustForm" (ngSubmit)="submitAdjust()" class="mt-3 grid gap-3 sm:grid-cols-3">
           <label class="grid gap-1 text-[13px] text-ink-muted">Sens
             <mat-select formControlName="movementType" panelClass="dark-panel">
-              <mat-option value="MANUAL_INCREASE">Augmentation</mat-option>
-              <mat-option value="MANUAL_DECREASE">Diminution</mat-option>
+              <mat-option value="MANUAL_INCREASE">Ajouter (+)</mat-option>
+              <mat-option value="MANUAL_DECREASE">Retirer (−)</mat-option>
             </mat-select>
           </label>
           <label class="grid gap-1 text-[13px] text-ink-muted">Quantité (1–100000)
@@ -193,14 +201,14 @@ import { prefersReducedMotion, revealPanel } from '../../shared/motion';
     }
   `,
 })
-export class InventoryPage {
+export class InventoryTable {
   private readonly api = inject(InventoryApi);
   readonly productsApi = inject(ProductsApi);
   private readonly catalogApi = inject(CatalogDataApi);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthStore);
-  private readonly settingsApi = inject(SettingsApi);
+  private readonly config = inject(ConfigStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly items = signal<InventoryItemView[]>([]);
@@ -213,8 +221,6 @@ export class InventoryPage {
   readonly stockInTarget = signal<InventoryItemView | null>(null);
   readonly adjustTarget = signal<InventoryItemView | null>(null);
   readonly historyTarget = signal<InventoryItemView | null>(null);
-  /** Badges match the configurable threshold; 3 is only the pre-load fallback. */
-  readonly lowStockThreshold = signal(3);
   readonly movements = signal<{ id: string; movementType: string; direction: string; quantity: number; resultingQuantity: number; reason: string; createdBy: string; createdAt: string }[]>([]);
 
   readonly filterForm = this.fb.nonNullable.group({
@@ -222,6 +228,7 @@ export class InventoryPage {
     categoryId: [''],
     colorId: [''],
     sizeId: [''],
+    lowOnly: [false],
     includeArchived: [false],
   });
 
@@ -238,19 +245,36 @@ export class InventoryPage {
     reason: ['', []],
   });
 
-  readonly canWrite = computed(() => this.auth.hasAnyRole('ADMIN', 'MANAGER', 'STOCK_MANAGER'));
+  /** Live form values as signals → drives the resulting-stock previews. */
+  private readonly stockInValue = toSignal(this.stockInForm.valueChanges, { initialValue: this.stockInForm.getRawValue() });
+  private readonly adjustValue = toSignal(this.adjustForm.valueChanges, { initialValue: this.adjustForm.getRawValue() });
+
+  readonly stockInPreview = computed(() => {
+    const t = this.stockInTarget();
+    if (!t) return null;
+    const q = Math.max(0, Number(this.stockInValue().quantity) || 0);
+    return { from: t.stockQuantity, to: t.stockQuantity + q };
+  });
+
+  readonly adjustPreview = computed(() => {
+    const t = this.adjustTarget();
+    if (!t) return null;
+    const v = this.adjustValue();
+    const q = Math.max(0, Number(v.quantity) || 0);
+    const delta = v.movementType === 'MANUAL_DECREASE' ? -q : q;
+    return { from: t.stockQuantity, to: Math.max(0, t.stockQuantity + delta) };
+  });
+
+  readonly canWrite = computed(() => this.auth.hasAnyRole('ADMIN', 'MANAGER'));
+
+  /** Badge colors match the configurable threshold (GET /config, no secret). */
+  readonly lowStockThreshold = computed(() => this.config.current()?.lowStockThreshold ?? 3);
 
   constructor() {
     this.catalogApi.categories().subscribe({ next: (v) => this.categories.set(v) });
     this.catalogApi.colors().subscribe({ next: (v) => this.colors.set(v) });
     this.catalogApi.sizes('CLOTHING').subscribe({ next: (v) => this.allSizes.update((arr) => [...arr, ...v]) });
     this.catalogApi.sizes('SHOE').subscribe({ next: (v) => this.allSizes.update((arr) => [...arr, ...v]) });
-    // Badge colors must match the configurable threshold; plain roles may be
-    // denied — keep the 3 default in that case.
-    this.settingsApi.getSettings().subscribe({
-      next: (s) => { if (s.lowStockThreshold != null) this.lowStockThreshold.set(s.lowStockThreshold); },
-      error: () => {},
-    });
     this.reload();
 
     // Action panels: when one opens, reveal it (GSAP) and bring it into view.
@@ -282,6 +306,19 @@ export class InventoryPage {
 
   reload(): void {
     const v = this.filterForm.getRawValue();
+    // Low-stock mode uses the dedicated endpoint (threshold comes from config).
+    if (v.lowOnly) {
+      this.api.lowStock(undefined, { page: this.page(), size: 20 }).subscribe({
+        next: (res) => {
+          this.items.set(res.items);
+          this.page.set(res.page);
+          this.totalPages.set(res.totalPages);
+          this.totalElements.set(res.totalElements);
+        },
+        error: () => {},
+      });
+      return;
+    }
     this.api.list(
       {
         search: v.search || undefined,
@@ -300,6 +337,11 @@ export class InventoryPage {
       },
       error: () => {},
     });
+  }
+
+  onLowOnlyChange(): void {
+    this.page.set(0);
+    this.reload();
   }
 
   goToPage(p: number): void {

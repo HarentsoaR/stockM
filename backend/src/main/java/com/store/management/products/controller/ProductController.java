@@ -66,14 +66,14 @@ public class ProductController {
     @Operation(summary = "Create a product (design)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ProductView create(@Valid @RequestBody ProductCreateRequest request) {
         return productService.create(request);
     }
 
     @Operation(summary = "Update product attributes")
     @PutMapping("/{productId}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ProductView update(@PathVariable UUID productId, @Valid @RequestBody ProductUpdateRequest request) {
         return productService.update(productId, request);
     }
@@ -81,7 +81,7 @@ public class ProductController {
     /** Archival = the only deletion (soft, spec §5). */
     @Operation(summary = "Archive / reactivate a product")
     @PatchMapping("/{productId}/status")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ProductView setStatus(@PathVariable UUID productId, @RequestBody ProductStatusRequest request) {
         return productService.setStatus(productId, request.isActive());
     }

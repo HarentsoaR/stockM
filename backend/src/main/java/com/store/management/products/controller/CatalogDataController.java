@@ -38,7 +38,7 @@ import java.util.UUID;
 
 /**
  * Reference data (Step 9): configurable catalog master data.
- * Reads: any authenticated user. Writes: ADMIN / MANAGER / STOCK_MANAGER.
+ * Reads: any authenticated user. Writes: ADMIN / MANAGER.
  * Responses are DTOs — JPA entities are never serialized (LAZY proxies).
  */
 @RestController
@@ -117,7 +117,7 @@ public class CatalogDataController {
     @Operation(summary = "Create a category")
     @PostMapping("/categories")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public CategoryView createCategory(@Valid @RequestBody CategoryCreateRequest request) {
         if (categoryRepository.existsByCodeIgnoreCase(request.code())) {
             throw new BusinessException("CATEGORY_CODE_ALREADY_USED",
@@ -135,7 +135,7 @@ public class CatalogDataController {
 
     @Operation(summary = "Archive / reactivate a category")
     @PatchMapping("/categories/{categoryId}/status")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public CategoryView setCategoryStatus(@PathVariable UUID categoryId, @Valid @RequestBody StatusRequest request) {
         ProductCategory category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ResourceNotFoundException("ProductCategory", categoryId));
@@ -146,7 +146,7 @@ public class CatalogDataController {
     @Operation(summary = "Create a model for the category")
     @PostMapping("/models")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ModelView createModel(@Valid @RequestBody ModelCreateRequest request) {
         if (modelRepository.existsByCategoryIdAndNameIgnoreCase(request.categoryId(), request.name())) {
             throw new BusinessException("MODEL_ALREADY_USED",
@@ -162,7 +162,7 @@ public class CatalogDataController {
 
     @Operation(summary = "Archive / reactivate a model")
     @PatchMapping("/models/{modelId}/status")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ModelView setModelStatus(@PathVariable UUID modelId, @Valid @RequestBody StatusRequest request) {
         ProductModel model = modelRepository.findById(modelId)
                 .orElseThrow(() -> new ResourceNotFoundException("ProductModel", modelId));
@@ -173,7 +173,7 @@ public class CatalogDataController {
     @Operation(summary = "Create a color")
     @PostMapping("/colors")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ColorView createColor(@Valid @RequestBody ColorCreateRequest request) {
         if (colorRepository.existsByNameIgnoreCase(request.name())) {
             throw new BusinessException("COLOR_ALREADY_USED",
@@ -187,7 +187,7 @@ public class CatalogDataController {
     @Operation(summary = "Create a size option for the system")
     @PostMapping("/sizes")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','STOCK_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public SizeView createSize(@Valid @RequestBody SizeCreateRequest request) {
         if (request.system() == ProductCategory.SizeSystem.NONE) {
             throw new InvalidRequestException("Sizes belong to CLOTHING or SHOE systems.");

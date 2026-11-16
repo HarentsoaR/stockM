@@ -38,49 +38,35 @@ export const routes: Routes = [
       {
         path: 'history',
         loadComponent: () => import('./features/history/history.page').then((m) => m.HistoryPage),
-        data: { roles: ['ADMIN', 'MANAGER', 'CASHIER', 'STOCK_MANAGER'] },
+        data: { roles: ['ADMIN', 'MANAGER', 'CASHIER'] },
       },
       {
         path: 'history/:saleId',
         loadComponent: () =>
           import('./features/history/sale-detail.page').then((m) => m.SaleDetailPage),
-        data: { roles: ['ADMIN', 'MANAGER', 'CASHIER', 'STOCK_MANAGER'] },
+        data: { roles: ['ADMIN', 'MANAGER', 'CASHIER'] },
       },
-      {
-        path: 'inventory',
-        loadComponent: () =>
-          import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
-        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
-      },
-      {
-        path: 'inventory/movements',
-        loadComponent: () =>
-          import('./features/inventory/movements.page').then((m) => m.MovementsPage),
-        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
-      },
-      {
-        path: 'inventory/low-stock',
-        loadComponent: () =>
-          import('./features/inventory/low-stock.page').then((m) => m.LowStockPage),
-        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
-      },
+      // Old /inventory* URLs redirect to the merged « Produits & stock » page.
+      { path: 'inventory', redirectTo: '/products', pathMatch: 'full' },
+      { path: 'inventory/movements', redirectTo: '/products', pathMatch: 'full' },
+      { path: 'inventory/low-stock', redirectTo: '/products', pathMatch: 'full' },
       {
         path: 'products',
         loadComponent: () =>
-          import('./features/products/product-list.page').then((m) => m.ProductListPage),
-        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
+          import('./features/products/products-stock.page').then((m) => m.ProductsStockPage),
+        data: { roles: ['ADMIN', 'MANAGER'] },
       },
       {
         path: 'products/:id',
         loadComponent: () =>
           import('./features/products/product-detail.page').then((m) => m.ProductDetailPage),
-        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
+        data: { roles: ['ADMIN', 'MANAGER'] },
       },
       {
         path: 'catalog-data',
         loadComponent: () =>
           import('./features/products/catalog-data.page').then((m) => m.CatalogDataPage),
-        data: { roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
+        data: { roles: ['ADMIN', 'MANAGER'] },
       },
       {
         path: 'users',

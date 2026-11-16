@@ -28,9 +28,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { path: '/dashboard', label: 'Tableau de bord', roles: ['ADMIN', 'MANAGER'] },
   { path: '/pos', label: 'Encaissement', roles: [] },
-  { path: '/inventory', label: 'Inventaire', roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
   { path: '/history', label: 'Historique des ventes', roles: [] },
-  { path: '/products', label: 'Produits', roles: ['ADMIN', 'MANAGER', 'STOCK_MANAGER'] },
+  { path: '/products', label: 'Produits & stock', roles: ['ADMIN', 'MANAGER'] },
   { path: '/users', label: 'Utilisateurs', roles: ['ADMIN'] },
   { path: '/settings', label: 'Paramètres', roles: ['ADMIN'] },
 ];

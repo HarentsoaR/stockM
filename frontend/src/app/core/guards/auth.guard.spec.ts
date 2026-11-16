@@ -66,17 +66,16 @@ describe('auth + role guards (navigation level)', () => {
     expect(router.url).toBe('/pos');
   });
 
-  it('STOCK_MANAGER: /inventory ok, /dashboard denied (redirect to inventory)', async () => {
-    authStore.setCurrentUser({ id: 'u', username: 's', displayName: 'S', role: 'STOCK_MANAGER' });
+  it('MANAGER: role-less routes ok, /users denied (redirect to MANAGER landing)', async () => {
+    authStore.setCurrentUser({ id: 'u', username: 'm', displayName: 'M', role: 'MANAGER' });
     await router.navigate(['/inventory']);
     expect(router.url).toBe('/inventory');
-    await router.navigate(['/dashboard']);
-    expect(router.url).toBe('/inventory');
+    await router.navigate(['/users']);
+    expect(router.url).toBe('/dashboard');
   });
 
   it('landing path per role', () => {
     expect(landingPathForRole('CASHIER')).toBe('/pos');
-    expect(landingPathForRole('STOCK_MANAGER')).toBe('/inventory');
     expect(landingPathForRole('ADMIN')).toBe('/dashboard');
     expect(landingPathForRole('MANAGER')).toBe('/dashboard');
     expect(landingPathForRole(null)).toBe('/dashboard');
