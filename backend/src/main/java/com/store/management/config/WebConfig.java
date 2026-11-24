@@ -26,8 +26,17 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // Hashed build assets — safe to cache aggressively.
-        registry.addResourceHandler("/static/**", "/assets/**", "/media/**")
+        // Each pattern needs its own location: Spring strips the pattern prefix,
+        // so "/media/**" must resolve under classpath:/static/media/ (a single
+        // classpath:/static/ location made every font return 404).
+        registry.addResourceHandler("/static/**")
                 .addResourceLocations("classpath:/static/")
+                .setCacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).immutable());
+        registry.addResourceHandler("/assets/**")
+                .addResourceLocations("classpath:/static/assets/")
+                .setCacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).immutable());
+        registry.addResourceHandler("/media/**")
+                .addResourceLocations("classpath:/static/media/")
                 .setCacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).immutable());
 
         // Entry point — never cached, always the latest build.
