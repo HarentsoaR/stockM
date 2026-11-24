@@ -30,7 +30,9 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/pos', label: 'Encaissement', roles: [] },
   { path: '/history', label: 'Historique des ventes', roles: [] },
   { path: '/products', label: 'Produits & stock', roles: ['ADMIN', 'MANAGER'] },
+  { path: '/catalog-data', label: 'Données de référence', roles: ['ADMIN', 'MANAGER'] },
   { path: '/users', label: 'Utilisateurs', roles: ['ADMIN'] },
+  { path: '/audit-log', label: "Journal d'audit", roles: ['ADMIN'] },
   { path: '/settings', label: 'Paramètres', roles: ['ADMIN'] },
 ];
 
