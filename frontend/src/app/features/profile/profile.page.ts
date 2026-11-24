@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { AuthApi } from '../../core/services/auth.api';
 import { AuthStore } from '../../core/services/auth.store';
@@ -41,6 +41,9 @@ import { roleLabel as roleLabelOf } from '../../shared/labels';
           <label class="grid gap-1 text-[13px] text-ink-muted">Nouveau mot de passe (10–72) *
             <input formControlName="newPassword" type="password" class="login-input" autocomplete="new-password" />
           </label>
+          @if (form.controls.newPassword.touched && form.controls.newPassword.invalid) {
+            <p class="m-0 text-[12px] text-danger">Le nouveau mot de passe doit contenir entre 10 et 72 caractères.</p>
+          }
           <span>
             <button type="submit" mat-flat-button class="login-cta" [disabled]="form.invalid || saving()">
               {{ saving() ? 'En cours…' : 'Changer le mot de passe' }}
@@ -64,8 +67,8 @@ export class ProfilePage {
   readonly saving = signal(false);
 
   readonly form = this.fb.nonNullable.group({
-    currentPassword: ['', []],
-    newPassword: ['', []],
+    currentPassword: ['', [Validators.required]],
+    newPassword: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(72)]],
   });
 
   constructor() {
@@ -80,7 +83,10 @@ export class ProfilePage {
   }
 
   async change(): Promise<void> {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const v = this.form.getRawValue();
     this.saving.set(true);
     const result = this.authApi.changeMyPassword({

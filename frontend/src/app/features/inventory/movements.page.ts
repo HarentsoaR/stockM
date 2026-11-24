@@ -19,7 +19,7 @@ import { movementDirectionLabel, movementTypeLabel } from '../../shared/labels';
   template: `
     <section class="card p-4">
       <p class="m-0 text-[13px] text-ink-subtle">
-        Journal immuable — lectures seules. Entrées, ventes, ajustements et retours.
+        Toutes les entrées et sorties de stock.
       </p>
       <form [formGroup]="form" class="mt-3 grid gap-3 sm:grid-cols-4">
         <label class="grid gap-1 text-[13px] text-ink-muted">Type

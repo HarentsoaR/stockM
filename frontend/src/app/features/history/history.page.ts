@@ -11,7 +11,7 @@ import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
 import { Paginator } from '../../shared/pagination';
 import { AuthStore } from '../../core/services/auth.store';
 import { paymentMethodLabel } from '../../shared/labels';
-import { ConfirmService } from '../../shared/confirm-dialog';
+import { ReasonService } from '../../shared/reason-dialog';
 
 @Component({
   selector: 'app-history',
@@ -21,7 +21,7 @@ import { ConfirmService } from '../../shared/confirm-dialog';
     <section class="card bg-surface-1 border border-hairline">
       <header class="p-4 sm:p-6">
         <h1 class="type-display m-0 text-[26px]">Historique des ventes</h1>
-        <p class="mt-1 text-sm text-ink-subtle">Recherchez, filtrez, consultez les snapshots figés et annulez si autorisé.</p>
+        <p class="mt-1 text-sm text-ink-subtle">Recherchez, filtrez et consultez vos ventes.</p>
       </header>
 
       <section class="px-4 sm:px-6 pb-5">
@@ -92,7 +92,6 @@ import { ConfirmService } from '../../shared/confirm-dialog';
                   <tr class="border-t border-hairline cursor-pointer hover:bg-surface-1 transition-colors" [routerLink]="['/history', s.id]">
                     <td class="py-3 pr-3 font-mono-refs whitespace-nowrap">
                       <span class="font-medium text-ink">{{ s.saleNumber }}</span>
-                      <span class="ml-2 text-[11px] text-ink-tertiary">#{{ s.id }}</span>
                     </td>
                     <td class="py-3 pr-3 text-ink-muted">{{ s.createdAt | appDate }}</td>
                     <td class="py-3 pr-3">{{ s.cashierName || '—' }}</td>
@@ -111,7 +110,12 @@ import { ConfirmService } from '../../shared/confirm-dialog';
                       <div class="flex gap-1">
                         <a mat-button class="text-[12px]">Détail</a>
                         @if (canCancel() && s.status === 'COMPLETED') {
-                          <button mat-button class="text-danger text-[12px]">Annuler</button>
+                          <button
+                            mat-button
+                            class="text-danger text-[12px]"
+                            (click)="cancel(s); $event.stopPropagation(); $event.preventDefault()">
+                            Annuler
+                          </button>
                         }
                       </div>
                     </td>
@@ -154,7 +158,7 @@ export class HistoryPage {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthStore);
-  private readonly confirmService = inject(ConfirmService);
+  private readonly reasonService = inject(ReasonService);
 
   readonly items = signal<SaleSummaryView[]>([]);
   readonly page = signal(0);
@@ -222,24 +226,19 @@ export class HistoryPage {
   }
 
   async cancel(s: SaleSummaryView): Promise<void> {
-    const reason = prompt('Motif d\'annulation (obligatoire) :')?.trim();
-    if (!reason) {
-      this.toast.info('Motif requis pour annuler');
-      return;
-    }
-    const ok = await this.confirmService.open({
+    const reason = await this.reasonService.open({
       title: `Annuler la vente ${s.saleNumber} ?`,
-      message: `Le stock sera restauré (CUSTOMER_RETURN) et la vente annulée.<br />Motif : ${reason}`,
+      message: 'Le stock sera restauré et la vente sera marquée annulée.',
+      label: "Motif d'annulation",
       confirmLabel: 'Annuler la vente',
-      danger: true,
     });
-    if (!ok) return;
+    if (!reason) return;
     this.api.cancel(s.id, reason).subscribe({
       next: () => {
         this.toast.success('Vente annulée');
         this.reload();
       },
-      error: (e) => this.toast.error(e?.message ?? 'Échec'),
+      error: () => {},
     });
   }
 }

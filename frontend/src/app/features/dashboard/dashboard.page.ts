@@ -18,7 +18,7 @@ import * as echarts from 'echarts';
   providers: [provideEchartsCore({ echarts })],
   template: `
     <h1 class="type-display m-0 text-[28px] text-ink">Tableau de bord</h1>
-    <p class="mt-1 text-sm text-ink-subtle">CA encaissé — ventes annulées exclues. Fuseau boutique : {{ summary()?.timeZone || '—' }}</p>
+    <p class="mt-1 text-sm text-ink-subtle">Chiffre d'affaires encaissé, ventes annulées exclues.</p>
 
     @if (summary(); as s) {
       <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

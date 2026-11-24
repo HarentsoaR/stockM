@@ -18,7 +18,7 @@ import { roleLabel as roleLabelOf } from '../../shared/labels';
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="type-display m-0 text-[28px] text-ink">Utilisateurs</h1>
-        <p class="mt-1 mb-0 text-sm text-ink-subtle">ADMIN uniquement. Impossible de désactiver le dernier administrateur.</p>
+        <p class="mt-1 mb-0 text-sm text-ink-subtle">Gérez les comptes et les accès.</p>
       </div>
       <button class="login-cta px-4 py-2 text-sm" (click)="showCreate.set(!showCreate())">
         {{ showCreate() ? 'Fermer' : 'Nouvel utilisateur' }}
@@ -79,7 +79,7 @@ import { roleLabel as roleLabelOf } from '../../shared/labels';
                   <div class="flex flex-wrap gap-1">
                     <button mat-button (click)="openEdit(u)">Modifier</button>
                     <button mat-button (click)="toggleEnabled(u)">{{ u.enabled ? 'Désactiver' : 'Activer' }}</button>
-                    <button mat-button (click)="resetPasswordInline(u)">Reset mot de passe</button>
+                    <button mat-button (click)="resetPasswordInline(u)">Mot de passe</button>
                   </div>
                 </td>
               </tr>
@@ -245,7 +245,7 @@ export class UsersPage {
   toggleEnabled(u: UserView): void {
     this.api.update(u.id, { enabled: !u.enabled }).subscribe({
       next: () => {
-        this.toast.success(u.enabled ? 'Désactivé' : 'Activé');
+        this.toast.success(u.enabled ? 'Utilisateur désactivé' : 'Utilisateur activé');
         this.reload();
       },
       error: (e) => this.toast.error(e?.message ?? 'Échec'),

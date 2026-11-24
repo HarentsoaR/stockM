@@ -453,12 +453,13 @@ class Phases8to12IntegrationTest {
         MvcResult denied = putSettings(cashierName, "CASHIER", "50", 5, "Pirate Store");
         assertThat(denied.getResponse().getStatus()).isEqualTo(403);
 
-        // /config is open to any authenticated user but carries no editable data.
+        // /config is open to any authenticated user: identity + display
+        // settings (the low-stock threshold is needed by managers on the
+        // stock screen), but never the ADMIN-only sale policy.
         String config = getAs(cashierName, "CASHIER", "/api/v1/config")
                 .getResponse().getContentAsString();
-        assertThat(config).contains("storeName").contains("currency");
-        assertThat(config).doesNotContain("maxDiscountPercent")
-                .doesNotContain("lowStockThreshold");
+        assertThat(config).contains("storeName").contains("currency").contains("lowStockThreshold");
+        assertThat(config).doesNotContain("maxDiscountPercent");
 
         // Invalid timezone rejected 400 — validation is server-side.
         Map<String, Object> bad = Map.of(

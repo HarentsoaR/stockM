@@ -13,6 +13,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { Paginator } from '../../shared/pagination';
 import { AuthStore } from '../../core/services/auth.store';
 import { prefersReducedMotion, revealPanel } from '../../shared/motion';
+import { movementDirectionLabel, movementTypeLabel } from '../../shared/labels';
 
 /**
  * Embedded stock table (tab « Stock par article » of the Products & stock
@@ -189,7 +190,7 @@ import { prefersReducedMotion, revealPanel } from '../../shared/motion';
         <ul class="mt-2 divide-y divide-[var(--color-hairline)] text-sm">
           @for (m of movements(); track m.id) {
             <li class="py-2 flex flex-wrap gap-2 justify-between">
-              <span>{{ m.movementType }} · {{ m.direction }} {{ m.quantity }} → {{ m.resultingQuantity }}</span>
+              <span>{{ typeLabel(m.movementType) }} · {{ directionLabel(m.direction) }} {{ m.quantity }} → {{ m.resultingQuantity }}</span>
               <span class="text-ink-tertiary text-[12px]">{{ m.createdBy }} · {{ m.reason || '—' }} · {{ m.createdAt }}</span>
             </li>
           } @empty {
@@ -266,6 +267,14 @@ export class InventoryTable {
   });
 
   readonly canWrite = computed(() => this.auth.hasAnyRole('ADMIN', 'MANAGER'));
+
+  /** Wire enums → French labels (display only). */
+  typeLabel(type: string): string {
+    return movementTypeLabel(type);
+  }
+  directionLabel(direction: string): string {
+    return movementDirectionLabel(direction);
+  }
 
   /** Badge colors match the configurable threshold (GET /config, no secret). */
   readonly lowStockThreshold = computed(() => this.config.current()?.lowStockThreshold ?? 3);

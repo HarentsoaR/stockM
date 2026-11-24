@@ -13,6 +13,7 @@ import com.store.management.products.repository.ColorRepository;
 import com.store.management.products.repository.ProductRepository;
 import com.store.management.products.repository.ProductVariantRepository;
 import com.store.management.products.repository.SizeRepository;
+import com.store.management.inventory.repository.StockMovementRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +44,8 @@ class ProductVariantServiceTest {
     private ColorRepository colorRepository;
     @Mock
     private SizeRepository sizeRepository;
+    @Mock
+    private StockMovementRepository movementRepository;
 
     private ProductVariantService service;
 
@@ -59,7 +62,7 @@ class ProductVariantServiceTest {
     @BeforeEach
     void setUp() {
         service = new ProductVariantService(
-                productRepository, variantRepository, colorRepository, sizeRepository);
+                productRepository, variantRepository, colorRepository, sizeRepository, movementRepository);
 
         clothingCategory = new ProductCategory();
         clothingCategory.setCode("UPPER_BODY");
@@ -199,5 +202,54 @@ class ProductVariantServiceTest {
         // @DecimalMin(0.00) on the DTO rejects negative prices before the service.
         assertThatCode(() -> new VariantCreateRequest(black.getId(), m.getId(), "REF-N", new BigDecimal("-1.00")))
                 .doesNotThrowAnyException();
+    }
+
+    /* ------------------- delete guards (Phase 23) ------------------- */
+
+    private ProductVariant storedVariant(int stock, boolean active) {
+        ProductVariant variant = new ProductVariant();
+        variant.setId(UUID.randomUUID());
+        variant.setProduct(clothingProduct);
+        variant.setColor(black);
+        variant.setSize(m);
+        variant.setReference("TSHIRT-NOIR-M");
+        variant.setPrice(new BigDecimal("15.50"));
+        variant.setStockQuantity(stock);
+        variant.setActive(active);
+        when(variantRepository.findWithRelationsById(variant.getId())).thenReturn(Optional.of(variant));
+        return variant;
+    }
+
+    @Test
+    void delete_withStock_isRejected_andKeepsTheVariant() {
+        ProductVariant variant = storedVariant(3, true);
+
+        assertThatThrownBy(() -> service.delete(variant.getId()))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        ex -> assertThat(ex.getErrorCode()).isEqualTo("VARIANT_HAS_STOCK"));
+
+        org.mockito.Mockito.verify(variantRepository, org.mockito.Mockito.never()).delete(variant);
+    }
+
+    @Test
+    void delete_withMovementHistory_isRejected_evenAtZeroStock() {
+        ProductVariant variant = storedVariant(0, false);
+        when(movementRepository.existsByVariantId(variant.getId())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(variant.getId()))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        ex -> assertThat(ex.getErrorCode()).isEqualTo("VARIANT_HAS_HISTORY"));
+
+        org.mockito.Mockito.verify(variantRepository, org.mockito.Mockito.never()).delete(variant);
+    }
+
+    @Test
+    void delete_cleanVariant_isRemoved() {
+        ProductVariant variant = storedVariant(0, true);
+        when(movementRepository.existsByVariantId(variant.getId())).thenReturn(false);
+
+        service.delete(variant.getId());
+
+        org.mockito.Mockito.verify(variantRepository).delete(variant);
     }
 }

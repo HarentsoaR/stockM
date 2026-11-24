@@ -73,6 +73,10 @@ export function getErrorMessage(error: ApiError): string {
       return 'Cet identifiant utilisateur existe déjà.';
     case 'VARIANT_NOT_SELLABLE':
       return "Cet article n'est plus vendable.";
+    case 'VARIANT_HAS_STOCK':
+      return 'Cette variante a encore du stock. Videz le stock ou archivez-la.';
+    case 'VARIANT_HAS_HISTORY':
+      return 'Cette variante a un historique de ventes ou de mouvements : archivez-la au lieu de la supprimer.';
     case 'INTERNAL_ERROR':
       return "Une erreur inattendue s'est produite. Réessayez.";
     default:

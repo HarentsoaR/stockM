@@ -32,7 +32,7 @@ import {
                 <td class="py-2 pr-3 text-ink-muted whitespace-nowrap">{{ a.createdAt | appDate }}</td>
                 <td class="py-2 pr-3">{{ a.actorName }}</td>
                 <td class="py-2 pr-3"><span class="status-badge">{{ actionLabel(a.action) }}</span></td>
-                <td class="py-2 pr-3 text-ink-tertiary">{{ entityLabel(a.entityType) }} · {{ a.entityId }}</td>
+                <td class="py-2 pr-3 text-ink-tertiary" [title]="a.entityId ?? ''">{{ entityLabel(a.entityType) }}</td>
                 <td class="py-2 pr-3 text-ink-muted">{{ detailLabel(a.action, a.details) }}</td>
               </tr>
             } @empty {

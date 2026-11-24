@@ -65,6 +65,11 @@ export class ProductsApi extends BaseApi {
     return this.http.put<VariantView>(`${this.baseUrl}/variants/${variantId}`, body);
   }
 
+  /** Allowed only when the variant has no stock and no movement history. */
+  deleteVariant(variantId: string) {
+    return this.http.delete<void>(`${this.baseUrl}/variants/${variantId}`);
+  }
+
   getVariant(variantId: string) {
     return this.http.get<VariantView>(`${this.baseUrl}/variants/${variantId}`);
   }

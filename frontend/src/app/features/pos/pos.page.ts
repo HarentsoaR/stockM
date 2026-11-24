@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { gsap } from 'gsap';
@@ -103,7 +104,7 @@ interface CartChange {
     <header>
       <h1 class="type-display m-0 text-[26px]">Encaissement</h1>
       <p class="mt-1 text-sm text-ink-subtle">
-        Cliquez un article pour l'ajouter — le total est recalculé côté serveur au moment d'encaisser.
+        Cliquez un article pour l'ajouter au panier.
       </p>
     </header>
 
@@ -263,7 +264,6 @@ interface CartChange {
                 <span class="text-sm text-ink-muted">Total provisoire</span>
                 <strong #totalValue data-total class="text-[20px] text-ink tracking-[-0.01em]">{{ provisionalTotal() | appMoney }}</strong>
               </div>
-              <p class="mb-0 mt-1 text-[11px] text-ink-tertiary">Recalculé par le serveur à l'encaissement.</p>
             </div>
 
             <form [formGroup]="payForm" (ngSubmit)="checkout()" class="grid gap-2.5 border-t border-hairline pt-3">
@@ -344,6 +344,11 @@ export class PosPage {
     cashReceived: [null as number | null],
   });
 
+  /** Cash field as a signal so `changeDue` recomputes on every keystroke/chip. */
+  private readonly cashReceived = toSignal(this.payForm.controls.cashReceived.valueChanges, {
+    initialValue: this.payForm.controls.cashReceived.value,
+  });
+
   readonly provisionalTotal = computed(() =>
     this.lines().reduce((sum, l) => sum + (l.overridePrice ?? l.item.price) * l.qty, 0),
   );
@@ -378,7 +383,7 @@ export class PosPage {
   });
 
   readonly changeDue = computed(() => {
-    const received = this.payForm.getRawValue().cashReceived;
+    const received = this.cashReceived();
     if (received == null) return 0;
     return Math.max(0, received - this.provisionalTotal());
   });
@@ -529,11 +534,6 @@ export class PosPage {
 
   setCash(amount: number): void {
     this.payForm.patchValue({ cashReceived: amount });
-    this.toast.info(`Montant reçu : ${amount.toFixed(2)} — monnaie ${this.dueFor(amount).toFixed(2)}`);
-  }
-
-  private dueFor(amount: number): number {
-    return Math.max(0, amount - this.provisionalTotal());
   }
 
   scrollToCart(): void {

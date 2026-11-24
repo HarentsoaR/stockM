@@ -45,7 +45,7 @@ type StockTab = 'produits' | 'stock' | 'mouvements';
   template: `
     <div>
       <h1 class="type-display m-0 text-[28px] text-ink">Produits & stock</h1>
-      <p class="mt-1 mb-0 text-sm text-ink-subtle">Catalogue et niveaux de stock au même endroit — simple, clair, rapide.</p>
+      <p class="mt-1 mb-0 text-sm text-ink-subtle">Catalogue et niveaux de stock.</p>
     </div>
 
     <div class="mt-4 flex flex-wrap gap-1 border-b border-hairline" role="tablist" aria-label="Sections Produits & stock">

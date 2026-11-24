@@ -15,6 +15,7 @@ import com.store.management.products.repository.ColorRepository;
 import com.store.management.products.repository.ProductRepository;
 import com.store.management.products.repository.ProductVariantRepository;
 import com.store.management.products.repository.SizeRepository;
+import com.store.management.inventory.repository.StockMovementRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +34,18 @@ public class ProductVariantService {
     private final ProductVariantRepository variantRepository;
     private final ColorRepository colorRepository;
     private final SizeRepository sizeRepository;
+    private final StockMovementRepository movementRepository;
 
     public ProductVariantService(ProductRepository productRepository,
                                  ProductVariantRepository variantRepository,
                                  ColorRepository colorRepository,
-                                 SizeRepository sizeRepository) {
+                                 SizeRepository sizeRepository,
+                                 StockMovementRepository movementRepository) {
         this.productRepository = productRepository;
         this.variantRepository = variantRepository;
         this.colorRepository = colorRepository;
         this.sizeRepository = sizeRepository;
+        this.movementRepository = movementRepository;
     }
 
     @Transactional(readOnly = true)
@@ -129,7 +133,7 @@ public class ProductVariantService {
                 && !request.reference().equalsIgnoreCase(variant.getReference())) {
             // cdc §2-e: only reject when another LIVE variant (stock > 0) holds the reference.
             if (variantRepository.existsByReferenceIgnoreCaseAndStockQuantityGreaterThanAndIdNot(
-                    request.reference(), variant.getStockQuantity(), variantId)) {
+                    request.reference(), 0, variantId)) {
                 throw new BusinessException("REFERENCE_ALREADY_USED",
                         "Reference '" + request.reference() + "' is already used by a live variant.");
             }
@@ -169,5 +173,28 @@ public class ProductVariantService {
                             + category.getSizeSystem() + "'.");
         }
         variant.setSize(size);
+    }
+
+    /**
+     * Hard delete is only safe for a variant that never existed commercially:
+     * no stock and no movement (which also covers every sale, since a sale
+     * always writes a SALE movement). Anything with history must be archived
+     * instead — sale items keep a FK to the variant forever.
+     */
+    @Transactional
+    public void delete(UUID variantId) {
+        ProductVariant variant = variantRepository.findWithRelationsById(variantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Variant", variantId));
+
+        if (variant.getStockQuantity() > 0) {
+            throw new BusinessException("VARIANT_HAS_STOCK",
+                    "Variant still holds " + variant.getStockQuantity()
+                            + " unit(s) in stock: empty the stock or archive it instead.");
+        }
+        if (movementRepository.existsByVariantId(variantId)) {
+            throw new BusinessException("VARIANT_HAS_HISTORY",
+                    "Variant has stock or sales history: archive it instead of deleting it.");
+        }
+        variantRepository.delete(variant);
     }
 }

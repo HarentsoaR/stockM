@@ -80,7 +80,7 @@ const NAV_ITEMS: NavItem[] = [
     }
   `,
   template: `
-    <header class="flex h-14 items-center gap-2 border-b border-hairline bg-surface-1 px-4 z-30" style="box-shadow: var(--shadow-nav);">
+    <header class="flex h-14 items-center gap-2 border-b border-hairline bg-surface-1 px-3 sm:px-4 z-30" style="box-shadow: var(--shadow-nav);">
       <button
         type="button"
         class="grid h-9 w-9 place-items-center rounded-full border border-hairline-strong bg-surface-1 text-ink hover:border-primary active:scale-95 lg:hidden"
@@ -104,7 +104,7 @@ const NAV_ITEMS: NavItem[] = [
             <path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />
           </svg>
         </span>
-        <span class="text-[15px] font-semibold tracking-[-0.01em] text-ink">
+        <span class="truncate max-w-[9rem] text-[15px] font-semibold tracking-[-0.01em] text-ink sm:max-w-none">
           {{ config.current()?.storeName || 'Gestion des vêtements' }}
         </span>
       </button>
@@ -131,10 +131,14 @@ const NAV_ITEMS: NavItem[] = [
         </button>
         <div data-testid="user-menu">
           <button
-            class="flex h-9 items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-3 text-[13px] font-medium text-ink hover:border-primary transition-colors active:scale-95"
-            [matMenuTriggerFor]="userMenu">
-            {{ auth.currentUser()?.displayName || auth.currentUser()?.username }}
-            <span class="status-badge">{{ roleLabel }}</span>
+            class="flex h-9 items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-2 text-[13px] font-medium text-ink hover:border-primary transition-colors active:scale-95 sm:px-3"
+            [matMenuTriggerFor]="userMenu"
+            aria-label="Menu du compte">
+            <svg class="sm:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
+            </svg>
+            <span class="hidden sm:inline">{{ auth.currentUser()?.displayName || auth.currentUser()?.username }}</span>
+            <span class="hidden md:block"><span class="status-badge">{{ roleLabel }}</span></span>
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
             <button mat-menu-item routerLink="/profile">Mon compte</button>

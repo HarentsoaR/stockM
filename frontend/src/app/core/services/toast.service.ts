@@ -12,31 +12,32 @@ export class ToastService {
   /** Last message shown, or null — used by tests and e2e assertions. */
   readonly last = signal<string | null>(null);
 
+  /** Dedupe: the interceptor and a page handler often report the same API error. */
+  private lastShown: { message: string; at: number } | null = null;
+
   lastMessage(): string | null {
     return this.last();
   }
 
   success(message: string): void {
-    this.last.set(message);
-    this.snackBar.open(message, undefined, {
-      duration: 2500,
-      panelClass: ['toast', 'toast-success'],
-    });
+    this.show(message, 2500, ['toast', 'toast-success']);
   }
 
   info(message: string): void {
-    this.last.set(message);
-    this.snackBar.open(message, undefined, {
-      duration: 3500,
-      panelClass: ['toast', 'toast-info'],
-    });
+    this.show(message, 3500, ['toast', 'toast-info']);
   }
 
   error(message: string): void {
+    this.show(message, 5000, ['toast', 'toast-error']);
+  }
+
+  private show(message: string, duration: number, panelClass: string[]): void {
+    const now = Date.now();
+    if (this.lastShown && this.lastShown.message === message && now - this.lastShown.at < 500) {
+      return;
+    }
+    this.lastShown = { message, at: now };
     this.last.set(message);
-    this.snackBar.open(message, undefined, {
-      duration: 5000,
-      panelClass: ['toast', 'toast-error'],
-    });
+    this.snackBar.open(message, undefined, { duration, panelClass });
   }
 }

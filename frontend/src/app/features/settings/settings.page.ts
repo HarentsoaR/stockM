@@ -12,7 +12,7 @@ import { SettingsView } from '../../core/models/settings';
   imports: [ReactiveFormsModule, MatButtonModule],
   template: `
     <h1 class="type-display m-0 text-[28px] text-ink">Paramètres de la boutique</h1>
-    <p class="mt-1 text-sm text-ink-subtle">ADMIN uniquement. Alias STORE_TIMEZONE autorisé pour le fuseau.</p>
+    <p class="mt-1 text-sm text-ink-subtle">Informations de la boutique, devise et reçu.</p>
 
     @if (loaded()) {
       <form [formGroup]="form" (ngSubmit)="save()" class="card mt-4 grid gap-4 p-4 sm:grid-cols-2">
@@ -32,8 +32,8 @@ import { SettingsView } from '../../core/models/settings';
         <label class="grid gap-1 text-[13px] text-ink-muted">Email (max 255)
           <input formControlName="email" type="email" class="login-input" />
         </label>
-        <label class="grid gap-1 text-[13px] text-ink-muted">Fuseau (max 60)
-          <input formControlName="timeZone" class="login-input" placeholder="STORE_TIMEZONE ou Europe/Paris" />
+        <label class="grid gap-1 text-[13px] text-ink-muted">Fuseau horaire
+          <input formControlName="timeZone" class="login-input" placeholder="Indian/Antananarivo" />
         </label>
         <label class="grid gap-1 text-[13px] text-ink-muted sm:col-span-2">Pied de reçu (max 255)
           <input formControlName="receiptFooter" class="login-input" />

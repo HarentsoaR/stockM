@@ -4,9 +4,12 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { SalesApi } from '../../core/services/sales.api';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthStore } from '../../core/services/auth.store';
 import { SaleView } from '../../core/models/sales';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
+import { ReasonService } from '../../shared/reason-dialog';
+import { paymentMethodLabel } from '../../shared/labels';
 
 @Component({
   selector: 'app-sale-detail',
@@ -25,12 +28,15 @@ import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
           </p>
         </div>
         <div class="flex gap-2">
+          @if (canCancel() && s.status === 'COMPLETED') {
+            <button type="button" mat-button class="text-danger" (click)="cancel()">Annuler la vente</button>
+          }
           <button type="button" mat-flat-button class="login-cta" (click)="openReceipt()">Télécharger le reçu A6</button>
         </div>
       </div>
 
       <section class="card mt-4 p-4">
-        <h2 class="m-0 text-base text-ink">Articles (snapshot figé)</h2>
+        <h2 class="m-0 text-base text-ink">Articles</h2>
         <div class="mt-3 overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
@@ -67,7 +73,7 @@ import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
         <ul class="mt-2 divide-y divide-[var(--color-hairline)] text-sm">
           @for (p of s.payments ?? []; track p.id) {
             <li class="py-2 flex flex-wrap justify-between gap-2">
-              <span>{{ p.method }} · {{ p.amount | appMoney }} (reçu {{ p.amountReceived | appMoney }}, monnaie {{ p.changeDue | appMoney }})</span>
+              <span>{{ paymentLabel(p.method) }} · {{ p.amount | appMoney }} (reçu {{ p.amountReceived | appMoney }}, monnaie {{ p.changeDue | appMoney }})</span>
               <span class="text-ink-tertiary text-[12px]">{{ p.paidAt | appDate }}{{ p.reference ? ' · ref ' + p.reference : '' }}</span>
             </li>
           } @empty {
@@ -87,14 +93,47 @@ export class SaleDetailPage {
   readonly saleId = input<string>();
   private readonly api = inject(SalesApi);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthStore);
+  private readonly reasonService = inject(ReasonService);
 
   readonly sale = signal<SaleView | null>(null);
 
+  canCancel(): boolean {
+    return this.auth.hasAnyRole('ADMIN', 'MANAGER');
+  }
+
+  paymentLabel(method: string): string {
+    return paymentMethodLabel(method);
+  }
+
   ngOnInit(): void {
+    this.load();
+  }
+
+  private load(): void {
     if (!this.saleId()) return;
     this.api.get(this.saleId()!).subscribe({
       next: (v) => this.sale.set(v),
       error: (e) => this.toast.error(e?.message ?? 'Introuvable'),
+    });
+  }
+
+  async cancel(): Promise<void> {
+    const s = this.sale();
+    if (!s) return;
+    const reason = await this.reasonService.open({
+      title: `Annuler la vente ${s.saleNumber} ?`,
+      message: 'Le stock sera restauré et la vente sera marquée annulée.',
+      label: "Motif d'annulation",
+      confirmLabel: 'Annuler la vente',
+    });
+    if (!reason) return;
+    this.api.cancel(s.id, reason).subscribe({
+      next: () => {
+        this.toast.success('Vente annulée');
+        this.load();
+      },
+      error: () => {},
     });
   }
 

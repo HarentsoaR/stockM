@@ -28,6 +28,9 @@ public interface StockMovementRepository
     @EntityGraph(attributePaths = {"variant", "variant.product", "createdBy"})
     List<StockMovement> findBySaleId(UUID saleId);
 
+    /** Guard before hard-deleting a variant: any movement means it has history. */
+    boolean existsByVariantId(UUID variantId);
+
     /** Filter predicates for the movements screens. */
     static Specification<StockMovement> withFilters(
             UUID variantId, MovementType movementType, MovementDirection direction,

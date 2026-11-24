@@ -11,7 +11,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
   imports: [ReactiveFormsModule, MatButtonModule],
   template: `
     <h1 class="type-display m-0 text-[28px] text-ink">Données de référence</h1>
-    <p class="mt-1 text-sm text-ink-subtle">Catégories, modèles, couleurs et tailles (système NONE / CLOTHING / SHOE).</p>
+    <p class="mt-1 text-sm text-ink-subtle">Catégories, modèles, couleurs et tailles.</p>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
       <section class="card p-4">
@@ -19,7 +19,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
         <ul class="mt-2 divide-y divide-[var(--color-hairline)]">
           @for (c of categories(); track c.id) {
             <li class="flex items-center justify-between py-2 text-sm">
-              <span>{{ c.name }} <span class="text-ink-tertiary">({{ c.code }}, {{ c.sizeSystem }})</span></span>
+              <span>{{ c.name }} <span class="text-ink-tertiary">({{ c.code }}, {{ systemLabel(c.sizeSystem) }})</span></span>
               <span class="flex items-center gap-2">
                 <span class="status-badge">{{ c.isActive ? 'Actif' : 'Archivé' }}</span>
                 <button mat-button (click)="toggleCategory(c)">{{ c.isActive ? 'Archiver' : 'Restaurer' }}</button>
@@ -33,7 +33,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
           <input formControlName="code" class="login-input" placeholder="Code * (ex. UPPER)" />
           <input formControlName="name" class="login-input" placeholder="Nom * (ex. Haut du corps)" />
           <select formControlName="sizeSystem" class="login-input">
-            <option value="NONE">NONE</option><option value="CLOTHING">CLOTHING</option><option value="SHOE">SHOE</option>
+            <option value="NONE">Aucune</option><option value="CLOTHING">Vêtement</option><option value="SHOE">Chaussure</option>
           </select>
           <label class="flex items-center gap-2 text-[13px] text-ink-muted">
             <input type="checkbox" formControlName="allowsColor" /> Couleur autorisée
@@ -91,7 +91,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
         <div class="mt-2 flex flex-col gap-4">
           @for (system of systems; track system) {
             <div>
-              <p class="mb-1 text-[12px] uppercase tracking-wide text-ink-tertiary">{{ system }}</p>
+              <p class="mb-1 text-[12px] uppercase tracking-wide text-ink-tertiary">{{ systemLabel(system) }}</p>
               <div class="flex flex-wrap gap-2">
                 @for (s of sizesFor(system)(); track s.id) {
                   <span class="status-badge">{{ s.label }}</span>
@@ -104,9 +104,9 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
         </div>
         <form [formGroup]="sizeForm" (ngSubmit)="createSize()" class="mt-3 grid grid-cols-3 gap-2">
           <select formControlName="system" class="login-input">
-            <option value="CLOTHING">CLOTHING</option><option value="SHOE">SHOE</option>
+            <option value="CLOTHING">Vêtement</option><option value="SHOE">Chaussure</option>
           </select>
-          <input formControlName="label" class="login-input" placeholder="Label * (ex. M, 42)" />
+          <input formControlName="label" class="login-input" placeholder="Taille * (ex. M, 42)" />
           <button type="submit" mat-flat-button class="login-cta" [disabled]="sizeForm.invalid">Ajouter</button>
         </form>
       </section>
@@ -117,6 +117,11 @@ export class CatalogDataPage {
   private readonly api = inject(CatalogDataApi);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+
+  /** Wire enum → French label (values stay English on the wire). */
+  systemLabel(system: string): string {
+    return system === 'CLOTHING' ? 'Vêtement' : system === 'SHOE' ? 'Chaussure' : 'Aucune';
+  }
 
   readonly categories = signal<CategoryView[]>([]);
   readonly colors = signal<ColorView[]>([]);
