@@ -21,29 +21,29 @@ import { environment } from '../../../environments/environment';
       width: min(400px, calc(100vw - 48px));
       padding: var(--space-xl);
     }
-    /* Component-scoped override: Green Accent focus + 4px base radius. */
+    /* Component-scoped override: brand focus + 4px base radius. */
     .login-input:focus {
       outline: none;
       border-color: var(--color-primary);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
     }
     .login-cta {
-      background: var(--color-primary) !important;
-      color: var(--color-on-primary) !important;
+      background: var(--color-cta) !important;
+      color: var(--color-on-cta) !important;
       border-radius: var(--radius-pill) !important;
       min-height: 44px;
       font-weight: 600;
       letter-spacing: var(--tracking-brand);
       transition: all 0.2s ease;
     }
-    .login-cta:hover:not([disabled]) { background: var(--color-primary-hover) !important; }
+    .login-cta:hover:not([disabled]) { background: var(--color-cta-hover) !important; }
     .login-cta:active:not([disabled]) { transform: scale(0.95); }
     .login-cta[disabled] { opacity: 0.5; }
   `,
   template: `
     <main class="grid min-h-screen place-items-center">
       <div class="grid gap-6">
-        <span aria-hidden="true" class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary text-white" style="box-shadow: var(--shadow-float);">
+        <span aria-hidden="true" class="mx-auto grid h-14 w-14 place-items-center rounded-full" style="background: var(--color-cta); color: var(--color-on-cta); box-shadow: var(--shadow-float);">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
             <path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />

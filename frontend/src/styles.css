@@ -1,17 +1,21 @@
 /**
- * Design-system token map — source of truth: DESIGN.md (Starbucks-inspired
- * warm retail system, see project root).
+ * Design-system token map — source of truth: DESIGN.md (project root),
+ * with the Fortunate brand palette applied over its tokens.
  *
- * Light, warm canvas. Four-tier green brand system mapped by surface role:
- *   Green Accent (#00754A) CTAs · Starbucks Green (#006241) headings ·
- *   House Green (#1E3932) deep bands · Green Uplift (#2b5148) decorative.
- * Warm cream canvas (#f2f0eb) instead of cold white; white cards at 12px
- * radius with whisper-soft layered shadows; 50px full-pill buttons with
- * scale(0.95) press. Gold (#cba258) is reserved for loyalty/ceremony
- * moments only — never a general accent.
+ * Fortunate palette (the only brand hexes in the app):
+ *   fortunate-1 #00274c · navy        fortunate-2 #11296b · blue
+ *   fortunate-3 #ededed · background  fortunate-4 #ffdb57 · soft gold
+ *   fortunate-5 #ffcb05 · gold        — gold is the CTA fill (navy text);
+ *   navy carries identity: headings, links, icons, navigation, selection.
  *
- * SoDoSans is proprietary: substituted with self-hosted Inter
- * (@fontsource, no CDN), per DESIGN.md "Known Gaps".
+ * Light: neutral canvas (fortunate-3), white cards, navy ink, gold CTAs.
+ * Dark : navy canvas (fortunate-1), fortunate-2 elevated surfaces, white
+ *        ink, same gold CTAs. Dark is a derived override of the same roles.
+ *
+ * Geometry, type (Inter substitute for SoDoSans), radii and elevation are
+ * unchanged from DESIGN.md. Functional status colours (success/danger) stay
+ * outside the five brand colours on purpose: status must never rely on gold
+ * alone (accessibility).
  *
  * This is the ONLY file allowed to carry raw hex values: components must
  * reference CSS variables or Tailwind token classes, never their own hex.
@@ -25,43 +29,56 @@
 @import "@fontsource/jetbrains-mono/400.css";
 
 :root {
-  /* Colors — brand greens */
-  --color-primary: #00754a; /* Green Accent — filled CTA fill + links */
-  --color-on-primary: #ffffff;
-  --color-primary-hover: #006241; /* Starbucks Green — hover deepens */
-  --color-primary-focus: #00754a;
-  --color-heading: #006241; /* Starbucks Green — h1 / section headers */
-  --color-house: #1e3932; /* House Green — feature bands, dark surfaces */
-  --color-house-soft: #2b5148; /* Green Uplift — decorative accents */
-  --color-gold: #cba258; /* loyalty/ceremony ONLY */
+  /* ── Fortunate brand palette — the five official tokens ──────────────── */
+  --fortunate-1: #00274c; /* primary dark navy */
+  --fortunate-2: #11296b; /* secondary navy / blue */
+  --fortunate-3: #ededed; /* main background (light mode) */
+  --fortunate-4: #ffdb57; /* soft golden accent */
+  --fortunate-5: #ffcb05; /* primary golden accent */
 
-  /* Colors — text (never pure black on light surfaces) */
-  --color-ink: rgba(0, 0, 0, 0.87);
-  --color-ink-muted: rgba(0, 0, 0, 0.72);
-  --color-ink-subtle: rgba(0, 0, 0, 0.58);
-  --color-ink-tertiary: rgba(0, 0, 0, 0.45);
+  /* Colors — brand roles (navy = identity, gold = action) */
+  --color-primary: var(--fortunate-1); /* links, icons, outlines, focus */
+  --color-on-primary: #ffffff;
+  --color-primary-hover: var(--fortunate-2);
+  --color-primary-focus: var(--fortunate-1);
+  --color-primary-soft: #dde4f0; /* navy tint — active nav / selected rows */
+  --color-cta: var(--fortunate-5); /* primary button + important CTA fill */
+  --color-cta-hover: var(--fortunate-4);
+  --color-on-cta: var(--fortunate-1); /* navy text on gold — 9:1 contrast */
+  --color-accent: var(--fortunate-4); /* highlights / secondary accent */
+  --color-accent-soft: #fff3c9;
+  --color-heading: var(--fortunate-1);
+  --color-house: var(--fortunate-1); /* deep navy band / takeover panel */
+  --color-house-soft: var(--fortunate-2);
+  --color-gold: var(--fortunate-5);
+
+  /* Colors — text (navy ink, never pure black) */
+  --color-ink: var(--fortunate-1);
+  --color-ink-muted: rgba(0, 39, 76, 0.82);
+  --color-ink-subtle: rgba(0, 39, 76, 0.72);
+  --color-ink-tertiary: rgba(0, 39, 76, 0.65);
 
   /* Colors — surfaces
-     canvas = Neutral Warm cream · card = White · utility = Neutral Cool ·
-     ceramic = zone separators · highlight = Gold Lightest warm wash */
-  --color-canvas: #f2f0eb;
+     canvas = fortunate-3 · card = white · utility = neutral cool ·
+     highlight = soft gold wash */
+  --color-canvas: var(--fortunate-3);
   --color-surface-1: #ffffff;
-  --color-surface-2: #f9f9f9;
-  --color-surface-3: #edebe9;
-  --color-surface-4: #faf6ee;
-  --color-primary-soft: #d4e9e2; /* Green Light — active nav, valid tint */
+  --color-surface-2: #f5f6f8;
+  --color-surface-3: #e4e8ee;
+  --color-surface-4: #fff8e0; /* gold wash */
+  --color-surface-input: #ffffff; /* form controls: white in light */
 
   /* Colors — lines */
-  --color-hairline: #e7e7e7;
-  --color-hairline-strong: #d6dbde; /* Input Border */
-  --color-hairline-tertiary: #c9ced2;
+  --color-hairline: #dcdfe6;
+  --color-hairline-strong: #c4cbd6;
+  --color-hairline-tertiary: #aab4c2;
 
-  --color-inverse-canvas: #1e3932; /* House Green */
+  --color-inverse-canvas: var(--fortunate-1);
   --color-inverse-ink: #ffffff;
-  --color-success: #00754a;
-  --color-danger: #c82014; /* Red — error & destructive */
-  --color-warning: #fbbc05;
-  --color-overlay: rgba(0, 0, 0, 0.5);
+  --color-success: #0e7a5a; /* functional semantic (not a brand colour) */
+  --color-danger: #b3261e; /* Red — error & destructive */
+  --color-warning: #a67c00;
+  --color-overlay: rgba(0, 23, 48, 0.52);
 
   /* Typography — Inter substitute for SoDoSans, tight -0.01em tracking */
   --font-display: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -101,6 +118,10 @@
 @theme {
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
+  --color-cta: var(--color-cta);
+  --color-cta-hover: var(--color-cta-hover);
+  --color-on-cta: var(--color-on-cta);
+  --color-accent: var(--color-accent);
   --color-heading: var(--color-heading);
   --color-house: var(--color-house);
   --color-house-soft: var(--color-house-soft);
@@ -110,6 +131,7 @@
   --color-surface-2: var(--color-surface-2);
   --color-surface-3: var(--color-surface-3);
   --color-surface-4: var(--color-surface-4);
+  --color-surface-input: var(--color-surface-input);
   --color-primary-soft: var(--color-primary-soft);
   --color-hairline: var(--color-hairline);
   --color-hairline-strong: var(--color-hairline-strong);
@@ -132,49 +154,56 @@ html {
 }
 
 /* ============================================================
-   Dark mode — DERIVED from the four-green Starbucks system
+   Dark mode — the Fortunate palette inverted by role
    (DESIGN.md "Known Gaps": light-first system, dark derived).
-   Same roles, inverted value range — deep warm green-tinted
-   canvas, elevated surfaces, inks flipped to warm off-white,
-   greens brightened so they keep contrast on dark surfaces.
+   Canvas is fortunate-1, elevated surfaces fortunate-2, inks
+   flipped to near-white, gold stays the action colour so the
+   brand reads identically in both modes.
    ============================================================ */
 html[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Brand greens — brightened for dark canvases */
-  --color-primary: #2fae7e;
-  --color-primary-hover: #4dc295;
-  --color-primary-focus: #2fae7e;
-  --color-heading: #8fd0b3; /* headings read as light mint on dark */
-  --color-house: #14211c; /* House Green deepened for feature bands */
-  --color-house-soft: #25493c;
-  --color-gold: #d8b56a;
+  /* Brand roles — gold becomes the readable accent on navy */
+  --color-primary: var(--fortunate-5); /* links, icons, selection */
+  --color-on-primary: var(--fortunate-1);
+  --color-primary-hover: var(--fortunate-4);
+  --color-primary-focus: var(--fortunate-4);
+  --color-primary-soft: #1b3a86; /* elevated selection surface */
+  --color-cta: var(--fortunate-5);
+  --color-cta-hover: var(--fortunate-4);
+  --color-on-cta: var(--fortunate-1);
+  --color-accent: var(--fortunate-4);
+  --color-accent-soft: rgba(255, 219, 87, 0.18);
+  --color-heading: #ffffff; /* headings stay white for hierarchy */
+  --color-house: var(--fortunate-2); /* elevated band / takeover panel */
+  --color-house-soft: #1b377f;
+  --color-gold: var(--fortunate-5);
 
-  /* Inks — warm off-white scale (still never pure white) */
-  --color-ink: rgba(245, 248, 246, 0.95);
-  --color-ink-muted: rgba(231, 238, 234, 0.78);
-  --color-ink-subtle: rgba(222, 229, 225, 0.62);
-  --color-ink-tertiary: rgba(214, 221, 217, 0.45);
+  /* Inks — near-white scale */
+  --color-ink: #ffffff;
+  --color-ink-muted: rgba(255, 255, 255, 0.80);
+  --color-ink-subtle: rgba(255, 255, 255, 0.66);
+  --color-ink-tertiary: rgba(255, 255, 255, 0.52);
 
-  /* Surfaces — deep green-tinted canvas, elevated cards */
-  --color-canvas: #111514;
-  --color-surface-1: #1a201d;
-  --color-surface-2: #202824;
-  --color-surface-3: #27302b;
-  --color-surface-4: #23201a; /* gold-light wash, kept warm and dark */
-  --color-primary-soft: rgba(47, 174, 126, 0.17);
+  /* Surfaces — fortunate-1 canvas, fortunate-2 elevated */
+  --color-canvas: var(--fortunate-1);
+  --color-surface-1: var(--fortunate-2);
+  --color-surface-2: #16327a;
+  --color-surface-3: #1c3a88;
+  --color-surface-4: #2a2718; /* gold-tinted dark wash */
+  --color-surface-input: #0d2359; /* form controls: inset navy in dark */
 
-  /* Lines */
-  --color-hairline: #2a332e;
-  --color-hairline-strong: #3a453f;
-  --color-hairline-tertiary: #49544e;
+  /* Lines — blue shades with enough contrast */
+  --color-hairline: #24417c;
+  --color-hairline-strong: #33549a;
+  --color-hairline-tertiary: #4566ad;
 
-  --color-inverse-canvas: #14211c;
+  --color-inverse-canvas: var(--fortunate-2);
   --color-inverse-ink: #ffffff;
-  --color-success: #3fbf8f;
-  --color-danger: #f0786b; /* brightened red — contrast on near-black */
-  --color-warning: #fbbc05;
-  --color-overlay: rgba(0, 0, 0, 0.65);
+  --color-success: #45c39a; /* brightened functional semantics */
+  --color-danger: #ff7a6e;
+  --color-warning: var(--fortunate-4);
+  --color-overlay: rgba(0, 0, 0, 0.6);
 
   /* Elevation — dark surfaces need slightly deeper layer spread */
   --shadow-card: 0 0 0.5px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.45);
@@ -191,9 +220,17 @@ body {
   letter-spacing: var(--tracking-brand); /* -0.01em brand tracking */
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* Subtle theme cross-fade instead of a hard flip. */
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Focus ring — 2px Green Accent at 50% opacity. */
+/* Brand selection tint — soft gold with navy text (both modes). */
+::selection {
+  background: var(--color-accent);
+  color: var(--fortunate-1);
+}
+
+/* Focus ring — 2px brand accent (navy in light, gold in dark) at 50%. */
 :focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-primary-focus) 50%, transparent);
   outline-offset: 0;
@@ -201,7 +238,7 @@ body {
 }
 
 /* Shared display type — tight brand tracking, weight carries hierarchy
-   (h1 weight 600 in Starbucks Green; equal-size h2 weight 400 Text Black). */
+   (h1 weight 600 in brand navy; equal-size h2 weight 400 body ink). */
 .type-display {
   font-family: var(--font-display);
   font-weight: 600;
@@ -228,13 +265,22 @@ h1 {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   border: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Dark mode: a hairline keeps elevated cards distinct from the navy canvas. */
+html[data-theme='dark'] .card {
+  border: 1px solid var(--color-hairline);
 }
 
 /* Interactive card rows / tiles on hover — subtle lift, not a border swap. */
 .card-hover {
   transition:
     box-shadow 0.2s ease,
-    transform 0.2s ease;
+    transform 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 .card-hover:hover {
   box-shadow: var(--shadow-card-raised);
@@ -266,12 +312,12 @@ h1 {
 }
 .mat-mdc-unelevated-button:not(:disabled),
 .mat-mdc-raised-button:not(:disabled) {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-cta);
+  color: var(--color-on-cta);
 }
 .mat-mdc-unelevated-button:hover:not(:disabled),
 .mat-mdc-raised-button:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  background: var(--color-cta-hover);
 }
 .mat-mdc-outlined-button:hover:not(:disabled) {
   color: var(--color-primary-hover);
@@ -284,7 +330,7 @@ h1 {
   --mat-sys-primary: var(--color-primary);
   --mat-sys-on-primary: var(--color-on-primary);
   --mat-sys-primary-container: var(--color-primary-soft);
-  --mat-sys-on-primary-container: var(--color-house);
+  --mat-sys-on-primary-container: var(--color-ink);
   --mat-sys-secondary: var(--color-ink-subtle);
   --mat-sys-surface: var(--color-surface-1);
   --mat-sys-surface-container: var(--color-surface-2);
@@ -305,15 +351,15 @@ h1 {
   --mdc-outlined-button-label-text-font: var(--font-text);
   --mdc-filled-button-label-text-tracking: var(--tracking-brand);
   --mdc-text-button-label-text-tracking: var(--tracking-brand);
-  /* MDC container colors — brand green instead of prebuilt azure-blue */
-  --mdc-protected-button-container-color: var(--color-primary);
-  --mdc-protected-button-label-text-color: var(--color-on-primary);
-  --mdc-protected-button-hover-container-color: var(--color-primary-hover);
-  --mdc-protected-button-focus-container-color: var(--color-primary-hover);
-  --mdc-filled-button-container-color: var(--color-primary);
-  --mdc-filled-button-label-text-color: var(--color-on-primary);
-  --mdc-filled-button-hover-container-color: var(--color-primary-hover);
-  --mdc-filled-button-focus-container-color: var(--color-primary-hover);
+  /* MDC container colors — Fortunate gold CTA with navy label */
+  --mdc-protected-button-container-color: var(--color-cta);
+  --mdc-protected-button-label-text-color: var(--color-on-cta);
+  --mdc-protected-button-hover-container-color: var(--color-cta-hover);
+  --mdc-protected-button-focus-container-color: var(--color-cta-hover);
+  --mdc-filled-button-container-color: var(--color-cta);
+  --mdc-filled-button-label-text-color: var(--color-on-cta);
+  --mdc-filled-button-hover-container-color: var(--color-cta-hover);
+  --mdc-filled-button-focus-container-color: var(--color-cta-hover);
   --mdc-outlined-button-label-text-color: var(--color-primary);
   --mdc-outlined-button-hover-label-text-color: var(--color-primary-hover);
   --mdc-outlined-button-outline-color: var(--color-primary);
@@ -374,29 +420,29 @@ h1 {
   color: var(--color-ink-subtle);
 }
 .status-badge--success {
-  background: var(--color-primary-soft);
-  color: var(--color-house);
+  background: rgba(14, 122, 90, 0.10);
+  color: #0b5f46;
 }
 .status-badge--danger {
-  background: rgba(200, 32, 20, 0.08);
+  background: rgba(179, 38, 30, 0.08);
   color: var(--color-danger);
 }
 .status-badge--warn {
-  background: rgba(251, 188, 5, 0.14);
-  color: #7a5a00;
+  background: var(--color-accent-soft);
+  color: #6b5200;
 }
 /* Dark theme: tinted badge backgrounds need more alpha to read on
-   near-black surfaces, with the brightened ink from the derived tokens. */
+   navy surfaces, with the brightened status inks. */
 html[data-theme='dark'] .status-badge--danger {
-  background: rgba(240, 120, 107, 0.16);
+  background: rgba(255, 122, 110, 0.16);
   color: var(--color-danger);
 }
 html[data-theme='dark'] .status-badge--warn {
-  background: rgba(251, 188, 5, 0.14);
-  color: #e3cc72;
+  background: rgba(255, 203, 5, 0.16);
+  color: var(--fortunate-4);
 }
 html[data-theme='dark'] .status-badge--success {
-  background: var(--color-primary-soft);
+  background: rgba(69, 195, 154, 0.16);
   color: var(--color-success);
 }
 
@@ -460,7 +506,7 @@ html[data-theme='dark'] .status-badge--success {
   justify-content: space-between;
   min-height: 40px;
   padding: 4px 12px;
-  background: var(--color-surface-1);
+  background: var(--color-surface-input);
   border: 1px solid var(--color-hairline-strong);
   border-radius: var(--radius-xs);
   font-size: 14px;
@@ -481,11 +527,11 @@ html[data-theme='dark'] .status-badge--success {
   letter-spacing: 0;
 }
 
-/* Shared input field — Starbuck surface: white bg, Input Border (#d6dbde),
-   4px radius, focus shifts border to Green Accent. */
+/* Shared input field — card surface bg, Input Border,
+   4px radius, focus shifts border to the brand accent. */
 .login-input,
 .app-input {
-  background: var(--color-surface-1);
+  background: var(--color-surface-input);
   border: 1px solid var(--color-hairline-strong);
   border-radius: var(--radius-xs);
   color: var(--color-ink);
@@ -511,15 +557,15 @@ html[data-theme='dark'] .status-badge--success {
   color: var(--color-ink-tertiary);
 }
 
-/* Primary CTA pill — Green Accent fill, white text, scale(0.95) press. */
+/* Primary CTA pill — Fortunate gold fill, navy text, scale(0.95) press. */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border: 1px solid var(--color-primary);
+  background: var(--color-cta);
+  color: var(--color-on-cta);
+  border: 1px solid var(--color-cta);
   border-radius: var(--radius-pill);
   padding: 8px 18px;
   font-size: 14px;
@@ -534,16 +580,16 @@ html[data-theme='dark'] .status-badge--success {
 
 /* Feature-page CTA — historically scoped to the login page only, which left
    "Nouveau produit" / "Nouvel utilisateur" / form submits on every other page
-   unstyled (bare text). Same Green Accent pill as .btn-primary; !important
+   unstyled (bare text). Same gold CTA pill as .btn-primary; !important
    overrides Material flat-button tokens, per the login-page original. */
 .login-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: var(--color-primary) !important;
-  color: var(--color-on-primary) !important;
-  border: 1px solid var(--color-primary);
+  background: var(--color-cta) !important;
+  color: var(--color-on-cta) !important;
+  border: 1px solid var(--color-cta);
   border-radius: var(--radius-pill) !important;
   padding: 8px 18px;
   font-size: 14px;
@@ -554,8 +600,8 @@ html[data-theme='dark'] .status-badge--success {
   transition: all 0.2s ease;
 }
 .login-cta:hover:not([disabled]) {
-  background: var(--color-primary-hover) !important;
-  border-color: var(--color-primary-hover);
+  background: var(--color-cta-hover) !important;
+  border-color: var(--color-cta-hover);
 }
 .login-cta:active:not([disabled]) {
   transform: scale(0.95);
@@ -565,8 +611,8 @@ html[data-theme='dark'] .status-badge--success {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
+  background: var(--color-cta-hover);
+  border-color: var(--color-cta-hover);
 }
 .btn-primary:active:not(:disabled) {
   transform: scale(0.95);
@@ -622,13 +668,42 @@ html[data-theme='dark'] .status-badge--success {
   transition: all 0.2s ease;
 }
 .btn-danger-outline:hover:not(:disabled) {
-  background: rgba(200, 32, 20, 0.05);
+  background: rgba(179, 38, 30, 0.06);
 }
 .btn-danger-outline:active:not(:disabled) {
   transform: scale(0.95);
 }
 
-/* Dark-green feature band — House Green surface with white text. */
+/* Pagination controls — small outlined pills matching the secondary button. */
+.page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-1);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease,
+    background-color 0.2s ease, transform 0.15s ease;
+}
+.page-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+}
+.page-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Deep navy feature band — brand navy surface with white text. */
 .band-house {
   background: var(--color-house);
   color: var(--color-inverse-ink);

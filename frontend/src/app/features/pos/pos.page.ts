@@ -134,8 +134,8 @@ interface CartChange {
               [attr.aria-label]="'Ajouter ' + item.productName + ' ' + (item.colorName || '') + ' ' + (item.sizeLabel || '')">
               @if ((inCartQty().get(item.variantId) ?? 0) > 0) {
                 <span
-                  class="cart-qty-badge absolute right-2 top-2 z-10 grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-[12px] font-bold text-white"
-                  style="background: var(--color-primary);">
+                  class="cart-qty-badge absolute right-2 top-2 z-10 grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-[12px] font-bold"
+                  style="background: var(--color-cta); color: var(--color-on-cta);">
                   ×{{ inCartQty().get(item.variantId) }}
                 </span>
               }
@@ -179,8 +179,8 @@ interface CartChange {
           @if (lines().length > 0) {
             <span
               #cartCount
-              class="cart-count-pill grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] font-bold text-white"
-              style="background: var(--color-primary);">{{ lines().length }}</span>
+              class="cart-count-pill grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] font-bold"
+              style="background: var(--color-cta); color: var(--color-on-cta);">{{ lines().length }}</span>
           }
         </h2>
 
@@ -193,11 +193,11 @@ interface CartChange {
                 <path
                   class="check-path"
                   d="M17 29.5 25 37.5 39 21"
-                  style="stroke: var(--color-primary-soft); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 34; stroke-dashoffset: 34;" />
+                  style="stroke: var(--color-accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 34; stroke-dashoffset: 34;" />
               </svg>
             </span>
             <p class="m-0 text-[17px] font-semibold" style="color: var(--color-inverse-ink);">Vente {{ sale.saleNumber }} encaissée</p>
-            <p class="m-0 text-[24px]" style="color: var(--color-primary-soft); font-weight: 600;">{{ sale.total | appMoney }}</p>
+            <p class="m-0 text-[24px]" style="color: var(--color-accent); font-weight: 600;">{{ sale.total | appMoney }}</p>
             <div class="grid gap-2">
               <button type="button" class="btn-primary" (click)="printReceipt()">Imprimer le reçu (A6)</button>
               <button type="button" mat-button (click)="resetForNext()" style="color: rgba(255,255,255,0.7);">Nouvelle vente →</button>
@@ -301,8 +301,8 @@ interface CartChange {
     @if (lines().length > 0 && !doneSale()) {
       <button
         type="button"
-        class="cart-bar fixed inset-x-4 bottom-4 z-20 flex items-center justify-between rounded-full px-5 py-3 text-white lg:hidden"
-        style="background: var(--color-primary); box-shadow: var(--shadow-float);"
+        class="cart-bar fixed inset-x-4 bottom-4 z-20 flex items-center justify-between rounded-full px-5 py-3 lg:hidden"
+        style="background: var(--color-house); color: var(--color-inverse-ink); box-shadow: var(--shadow-float);"
         (click)="scrollToCart()">
         <span class="flex items-center gap-2 text-[14px] font-semibold">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

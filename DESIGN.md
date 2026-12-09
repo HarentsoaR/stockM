@@ -1,5 +1,22 @@
 # Design System Inspired by Starbucks
 
+> **Active palette: Fortunate brand (2026-12).** Colour tokens live in
+> `frontend/src/styles.css`. The green values described below are historical
+> and are no longer applied; geometry, typography (Inter), radii and elevation
+> from this document remain the contract.
+>
+> | Token | HEX | Role |
+> |---|---|---|
+> | fortunate-1 | `#00274c` | navy — identity: headings, links, icons, nav, light-mode ink; dark-mode canvas |
+> | fortunate-2 | `#11296b` | blue — dark-mode elevated surfaces, hover |
+> | fortunate-3 | `#ededed` | light-mode canvas |
+> | fortunate-4 | `#ffdb57` | soft gold — accents, highlights, CTA hover |
+> | fortunate-5 | `#ffcb05` | gold — primary buttons/CTAs (navy text) |
+>
+> Gold is the action colour in both modes; navy carries the identity. Status
+> colours (success green, danger red) stay functional and outside the five
+> brand tokens so status never depends on gold alone.
+
 ## 1. Visual Theme & Atmosphere
 
 Starbucks' design system is a **warm, confident retail flagship** wearing the green of their storefront apron across every surface. The canvas alternates between a neutral-warm cream (`#f2f0eb`) and a ceramic off-white (`#edebe9`) — colors that reference actual store materials: the paper napkins, the café walls, the wood finishes — while the signature **Starbucks Green** (`#006241`) anchors the brand moment on hero bands, CTAs, and the Rewards experience. The greens come in four calibrated shades (Starbucks, Accent, House, Uplift) each mapped to a specific surface role, and gold (`#cba258`) appears only around Rewards-status ceremony — not as a general accent.

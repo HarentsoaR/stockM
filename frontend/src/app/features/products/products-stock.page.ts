@@ -19,7 +19,7 @@ type StockTab = 'produits' | 'stock' | 'mouvements';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ProductListPage, InventoryTable, MovementJournal],
   styles: `
-    /* Tab bar: quiet pills on a hairline, active = house green underline.
+    /* Tab bar: quiet pills on a hairline, active = brand navy underline.
        Underline (not pill fill) keeps the spatial metaphor "same page,
        different section". */
     .tab-btn {
@@ -37,8 +37,8 @@ type StockTab = 'produits' | 'stock' | 'mouvements';
     }
     .tab-btn:hover { color: var(--color-ink); }
     .tab-btn--active {
-      color: var(--color-house);
-      border-bottom-color: var(--color-house);
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
       font-weight: 600;
     }
   `,

@@ -62,7 +62,7 @@ const NAV_ITEMS: NavItem[] = [
     nav a:hover { background: var(--color-surface-1); color: var(--color-ink); }
     nav a:hover:active { transform: scale(0.95); }
     nav a.active {
-      background: var(--color-primary-soft); color: var(--color-house); font-weight: 600;
+      background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600;
     }
     /* Drawer geometry below lg only; ≥1024px the nav is a plain grid column.
        Only visibility is parked in CSS (zero-flash, and it must NOT be a
@@ -100,7 +100,7 @@ const NAV_ITEMS: NavItem[] = [
         type="button"
         class="flex items-center gap-2 rounded-full bg-transparent text-left active:scale-95 transition-transform"
         (click)="goHome()">
-        <span aria-hidden="true" class="grid h-8 w-8 place-items-center rounded-full bg-primary text-white">
+        <span aria-hidden="true" class="grid h-8 w-8 place-items-center rounded-full" style="background: var(--color-cta); color: var(--color-on-cta);">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
             <path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />

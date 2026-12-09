@@ -30,8 +30,8 @@ export interface ConfirmData {
       <button
         mat-flat-button
         [mat-dialog-close]="true"
-        [style.background]="data.danger ? 'var(--color-danger)' : 'var(--color-primary)'"
-        [style.color]="'#ffffff'">
+        [style.background]="data.danger ? 'var(--color-danger)' : 'var(--color-cta)'"
+        [style.color]="data.danger ? '#ffffff' : 'var(--color-on-cta)'">
         {{ data.confirmLabel ?? 'Confirmer' }}
       </button>
     </mat-dialog-actions>

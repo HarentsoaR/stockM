@@ -63,19 +63,19 @@ import * as echarts from 'echarts';
             </select>
           </label>
         </div>
-        <div echarts [options]="dailyOption()" [loading]="loading()" class="mt-2 h-[280px] w-full"></div>
+        <div echarts [options]="dailyOption()" [loading]="loading()" [loadingOpts]="loadingOpts()" class="mt-2 h-[280px] w-full"></div>
       </section>
 
       <section class="card p-4">
         <h2 class="m-0 text-base text-ink">CA par mois — 12 derniers mois</h2>
-        <div echarts [options]="monthlyOption()" [loading]="loading()" class="mt-2 h-[280px] w-full"></div>
+        <div echarts [options]="monthlyOption()" [loading]="loading()" [loadingOpts]="loadingOpts()" class="mt-2 h-[280px] w-full"></div>
       </section>
     </div>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
       <section class="card p-4">
         <h2 class="m-0 text-base text-ink">Meilleurs produits (ventes en unités)</h2>
-        <div echarts [options]="topOption()" [loading]="loading()" class="mt-2 h-[260px] w-full"></div>
+        <div echarts [options]="topOption()" [loading]="loading()" [loadingOpts]="loadingOpts()" class="mt-2 h-[260px] w-full"></div>
       </section>
 
       <section class="card p-4">
@@ -117,9 +117,9 @@ export class DashboardPage {
       ink: v('--color-ink'),
       subtle: v('--color-ink-subtle'),
       grid: v('--color-hairline'),
-      accent: v('--color-primary') || '#00754a',
-      accentSoft: v('--color-primary-soft') || '#d4e9e2',
-      success: v('--color-success') || '#00754a',
+      accent: v('--color-primary') || '#00274c',
+      accentSoft: v('--color-accent') || '#ffdb57',
+      success: v('--color-success') || '#0e7a5a',
     };
   }
 
@@ -129,6 +129,21 @@ export class DashboardPage {
       this.daily().map((d) => d.day),
       this.daily().map((d) => d.revenue),
     );
+  });
+
+  /** Branded ECharts loading state (defaults are black text / red spinner). */
+  readonly loadingOpts = computed(() => {
+    this.chartTheme();
+    const p = this.palette();
+    return {
+      textColor: p.ink,
+      color: p.accent,
+      maskColor: 'transparent',
+      textFontFamily: 'Inter, sans-serif',
+      textFontSize: 13,
+      spinnerRadius: 8,
+      lineWidth: 3,
+    };
   });
 
   readonly monthlyOption = computed(() => {
