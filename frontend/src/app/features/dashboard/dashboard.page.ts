@@ -38,7 +38,7 @@ import * as echarts from 'echarts';
         <article class="card p-4">
           <p class="m-0 text-[12px] uppercase tracking-wide text-ink-tertiary">Stock faible</p>
           <p class="m-0 mt-1 text-[24px] font-semibold text-ink">{{ lowStock().length }} variante(s)</p>
-          <a href="/products?tab=stock" class="text-[12px] text-ink-subtle hover:text-ink">Voir la liste</a>
+          <a href="/products" class="text-[12px] text-ink-subtle hover:text-ink">Voir la liste</a>
         </article>
         <article class="card p-4">
           <p class="m-0 text-[12px] uppercase tracking-wide text-ink-tertiary">Top produit (12 mois)</p>

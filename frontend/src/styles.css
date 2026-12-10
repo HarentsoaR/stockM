@@ -12,20 +12,25 @@
  * Dark : navy canvas (fortunate-1), fortunate-2 elevated surfaces, white
  *        ink, same gold CTAs. Dark is a derived override of the same roles.
  *
- * Geometry, type (Inter substitute for SoDoSans), radii and elevation are
- * unchanged from DESIGN.md. Functional status colours (success/danger) stay
- * outside the five brand colours on purpose: status must never rely on gold
- * alone (accessibility).
+ * Type — Quicksand for display/headings, Proxima Nova for UI text with
+ * Figtree as the self-hosted open fallback (Proxima Nova is commercial).
+ * Buttons — navy gradient fill with white text; hover inverts to a
+ * transparent surface with gradient text and a gradient hairline.
+ *
+ * Functional status colours (success/danger) stay outside the five brand
+ * colours on purpose: status must never rely on gold alone (accessibility).
  *
  * This is the ONLY file allowed to carry raw hex values: components must
  * reference CSS variables or Tailwind token classes, never their own hex.
  */
 @import "tailwindcss";
-@import "@fontsource/inter/100.css";
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
-@import "@fontsource/inter/700.css";
+@import "@fontsource/quicksand/500.css";
+@import "@fontsource/quicksand/600.css";
+@import "@fontsource/quicksand/700.css";
+@import "@fontsource/figtree/400.css";
+@import "@fontsource/figtree/500.css";
+@import "@fontsource/figtree/600.css";
+@import "@fontsource/figtree/700.css";
 @import "@fontsource/jetbrains-mono/400.css";
 
 :root {
@@ -51,6 +56,19 @@
   --color-house: var(--fortunate-1); /* deep navy band / takeover panel */
   --color-house-soft: var(--fortunate-2);
   --color-gold: var(--fortunate-5);
+
+  /* Action buttons — gradient fill, white label, inverted on hover.
+     Light: navy gradient; hover = white surface + navy text.
+     Dark (see override): fortunate-2 gradient; hover = canvas + gold
+     text. The hairline always carries the same gradient as the fill. */
+  --gradient-btn: linear-gradient(135deg, var(--fortunate-1) 0%, var(--fortunate-2) 100%);
+  --gradient-btn-ring: var(--gradient-btn);
+  --color-btn-base: var(--fortunate-1);
+  --color-btn-outline-text: var(--fortunate-1);
+  --color-on-btn: #ffffff;
+  --color-btn-hover-bg: var(--color-surface-1);
+  --gradient-btn-hover: none; /* light: fill drops to the surface */
+  --color-btn-hover-text: var(--fortunate-1);
 
   /* Colors — text (navy ink, never pure black) */
   --color-ink: var(--fortunate-1);
@@ -80,9 +98,9 @@
   --color-warning: #a67c00;
   --color-overlay: rgba(0, 23, 48, 0.52);
 
-  /* Typography — Inter substitute for SoDoSans, tight -0.01em tracking */
-  --font-display: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-text: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Typography — Quicksand display, Proxima Nova UI (Figtree fallback) */
+  --font-display: "Quicksand", "Proxima Nova", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-text: "Proxima Nova", "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --tracking-brand: -0.01em;
   --tracking-brand-px: -0.16px;
@@ -93,7 +111,8 @@
   --radius-md: 8px;
   --radius-lg: 12px; /* card / modal / tile radius */
   --radius-xl: 16px;
-  --radius-pill: 50px; /* full-pill button radius */
+  --radius-pill: 50px; /* full-pill radius — badges, chips, nav */
+  --radius-btn: 10px; /* action buttons — rounded-lg, not a pill */
 
   /* Elevation — layered low-alpha shadows, never one heavy drop */
   --shadow-card: 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 1px rgba(0, 0, 0, 0.24);
@@ -179,24 +198,36 @@ html[data-theme='dark'] {
   --color-house-soft: #1b377f;
   --color-gold: var(--fortunate-5);
 
+  /* Action buttons — fortunate-2 gradient fill and matching hairline.
+     Hover drops the fill to the canvas; the gradient border stays. */
+  --gradient-btn: linear-gradient(135deg, var(--fortunate-2) 0%, #2b4d9e 100%);
+  --gradient-btn-ring: var(--gradient-btn);
+  --color-btn-base: var(--fortunate-2);
+  --color-btn-outline-text: #ffffff; /* dark: labels stay white */
+  --color-on-btn: #ffffff;
+  --color-btn-hover-bg: var(--color-canvas);
+  --gradient-btn-hover: none;
+  --color-btn-hover-text: #ffffff; /* white label in both states */
+
   /* Inks — near-white scale */
   --color-ink: #ffffff;
   --color-ink-muted: rgba(255, 255, 255, 0.80);
   --color-ink-subtle: rgba(255, 255, 255, 0.66);
   --color-ink-tertiary: rgba(255, 255, 255, 0.52);
 
-  /* Surfaces — fortunate-1 canvas, fortunate-2 elevated */
-  --color-canvas: var(--fortunate-1);
-  --color-surface-1: var(--fortunate-2);
-  --color-surface-2: #16327a;
-  --color-surface-3: #1c3a88;
-  --color-surface-4: #2a2718; /* gold-tinted dark wash */
-  --color-surface-input: #0d2359; /* form controls: inset navy in dark */
+  /* Surfaces — canvas darker than fortunate-1, cards fortunate-1,
+     controls inset toward the canvas so elevation stays readable. */
+  --color-canvas: #001226;
+  --color-surface-1: var(--fortunate-1); /* cards */
+  --color-surface-2: #002f5c; /* nested panel / table header */
+  --color-surface-3: #0a3a6b; /* hover rows / selected chips */
+  --color-surface-4: #241f0d; /* gold-tinted dark wash */
+  --color-surface-input: #001b38; /* form controls: inset navy */
 
   /* Lines — blue shades with enough contrast */
-  --color-hairline: #24417c;
-  --color-hairline-strong: #33549a;
-  --color-hairline-tertiary: #4566ad;
+  --color-hairline: #0f3a63;
+  --color-hairline-strong: #1a4a7d;
+  --color-hairline-tertiary: #28609a;
 
   --color-inverse-canvas: var(--fortunate-2);
   --color-inverse-ink: #ffffff;
@@ -224,6 +255,45 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Native controls inherit the brand UI face — inputs, selects, textareas,
+   buttons and their option lists (Material ones are handled by the tokens
+   above, this covers the plain <select> used in product variants). */
+input,
+select,
+textarea,
+optgroup,
+option,
+button {
+  font-family: var(--font-text);
+}
+input,
+select,
+textarea {
+  letter-spacing: var(--tracking-brand);
+}
+.mat-mdc-select-value-text,
+.mat-mdc-select-placeholder,
+.mat-mdc-select-min-line,
+.mat-mdc-option,
+.mat-mdc-option .mdc-list-item__primary-text,
+.mat-mdc-optgroup-label,
+.mat-mdc-checkbox label,
+.mat-mdc-radio-button label,
+.mat-mdc-slide-toggle label,
+.mat-mdc-form-field,
+.mdc-text-field__input,
+.mat-mdc-floating-label,
+.mdc-floating-label {
+  font-family: var(--font-text);
+  letter-spacing: var(--tracking-brand);
+}
+.mat-mdc-option .mdc-list-item__primary-text {
+  font-size: 14px;
+}
+.mat-mdc-optgroup-label {
+  font-weight: 700;
+}
+
 /* Brand selection tint — soft gold with navy text (both modes). */
 ::selection {
   background: var(--color-accent);
@@ -237,8 +307,18 @@ body {
   border-radius: var(--radius-xs);
 }
 
-/* Shared display type — tight brand tracking, weight carries hierarchy
-   (h1 weight 600 in brand navy; equal-size h2 weight 400 body ink). */
+/* Display type — Quicksand across headings, weight carries hierarchy
+   (h1 weight 600 in brand navy; equal-size h2 weight 600 body ink). */
+h1,
+h2,
+h3,
+h4,
+.type-display,
+.type-eyebrow {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
 .type-display {
   font-family: var(--font-display);
   font-weight: 600;
@@ -286,16 +366,47 @@ html[data-theme='dark'] .card {
   box-shadow: var(--shadow-card-raised);
 }
 
-/* Universal pill button press — the signature scale(0.95) micro-interaction.
-   Applied to all Material buttons. */
+/* ── Action buttons ─────────────────────────────────────────────────────
+   Filled   : brand gradient fill + white label + gradient hairline.
+   Hover    : the colours swap — surface fill + gradient-family text,
+              hairline keeps the gradient.
+   Outlined : inverse at rest (brand text + gradient hairline), gradient
+              fill with white label on hover.
+   Motion   : 150ms ease-out, scale(0.95) on press.
+   Danger   : always flat red — destructive must never read as primary.
+   ────────────────────────────────────────────────────────────────────── */
 .mat-mdc-button,
 .mat-mdc-raised-button,
 .mat-mdc-unelevated-button,
-.mat-mdc-outlined-button {
-  border-radius: var(--radius-pill);
+.mat-mdc-outlined-button,
+.btn-primary,
+.btn-outline,
+.login-cta {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-btn);
   letter-spacing: var(--tracking-brand);
   font-family: var(--font-text);
-  transition: transform 0.2s ease, background-color 0.2s ease;
+  font-weight: 700;
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    box-shadow 0.15s ease-out,
+    transform 0.15s ease-out;
+}
+
+/* Material paints labels with the prebuilt Roboto face — force the brand
+   UI face (Proxima Nova, Figtree fallback) on every button label. */
+.mat-mdc-button .mdc-button__label,
+.mat-mdc-raised-button .mdc-button__label,
+.mat-mdc-unelevated-button .mdc-button__label,
+.mat-mdc-outlined-button .mdc-button__label {
+  font-family: var(--font-text);
+  font-weight: inherit;
+}
+.mat-mdc-button .mdc-button__label {
+  font-weight: 600;
 }
 .mat-mdc-button:active,
 .mat-mdc-raised-button:active,
@@ -303,24 +414,70 @@ html[data-theme='dark'] .card {
 .mat-mdc-outlined-button:active {
   transform: scale(0.95);
 }
+
+/* Gradient hairline — masked ring so it follows the button radius. */
+.mat-mdc-unelevated-button::after,
+.mat-mdc-raised-button::after,
+.btn-primary::after,
+.login-cta::after,
+.btn-outline::after,
+.mat-mdc-outlined-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--gradient-btn-ring);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Text buttons — quiet brand ink, soft tint on hover. */
 .mat-mdc-button:not(:disabled) {
   color: var(--color-primary);
 }
-.mat-mdc-outlined-button:not(:disabled) {
-  color: var(--color-primary);
-  border-color: var(--color-primary);
+.mat-mdc-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
+
+/* Filled buttons — gradient fill, white label; swapped on hover. */
 .mat-mdc-unelevated-button:not(:disabled),
 .mat-mdc-raised-button:not(:disabled) {
-  background: var(--color-cta);
-  color: var(--color-on-cta);
+  background-color: var(--color-btn-base);
+  background-image: var(--gradient-btn);
+  color: var(--color-on-btn);
+  border: 1px solid transparent;
+  --mdc-filled-button-label-text-color: var(--color-on-btn);
+  --mdc-filled-button-hover-label-text-color: var(--color-btn-hover-text);
+  --mdc-protected-button-label-text-color: var(--color-on-btn);
+  --mdc-protected-button-hover-label-text-color: var(--color-btn-hover-text);
 }
 .mat-mdc-unelevated-button:hover:not(:disabled),
 .mat-mdc-raised-button:hover:not(:disabled) {
-  background: var(--color-cta-hover);
+  background-color: var(--color-btn-hover-bg);
+  background-image: var(--gradient-btn-hover);
+  color: var(--color-btn-hover-text);
+}
+
+/* Outlined buttons — brand text + gradient hairline, filled on hover. */
+.mat-mdc-outlined-button:not(:disabled) {
+  background: transparent;
+  color: var(--color-btn-outline-text);
+  border: 1px solid transparent;
+  --mdc-outlined-button-outline-color: transparent;
+  --mdc-outlined-button-label-text-color: var(--color-btn-outline-text);
+  --mdc-outlined-button-hover-label-text-color: var(--color-on-btn);
 }
 .mat-mdc-outlined-button:hover:not(:disabled) {
-  color: var(--color-primary-hover);
+  background: var(--gradient-btn);
+  color: var(--color-on-btn);
 }
 
 /* Angular Material light-warm theming — prebuilt theme overridden with
@@ -344,6 +501,32 @@ html[data-theme='dark'] .card {
   --mat-sys-error: var(--color-danger);
   --mat-sys-inverse-surface: var(--color-house);
   --mat-sys-inverse-on-surface: var(--color-inverse-ink);
+
+  /* Typography — every Material surface reads the brand pair. Display
+     (titles) = Quicksand; body, labels, options, menus = Proxima/Figtree.
+     Declared after the prebuilt theme (see angular.json) so it wins. */
+  --mat-sys-display-large-font: var(--font-display);
+  --mat-sys-display-medium-font: var(--font-display);
+  --mat-sys-display-small-font: var(--font-display);
+  --mat-sys-headline-large-font: var(--font-display);
+  --mat-sys-headline-medium-font: var(--font-display);
+  --mat-sys-headline-small-font: var(--font-display);
+  --mat-sys-title-large-font: var(--font-display);
+  --mat-sys-title-medium-font: var(--font-display);
+  --mat-sys-title-small-font: var(--font-display);
+  --mat-sys-body-large-font: var(--font-text);
+  --mat-sys-body-medium-font: var(--font-text);
+  --mat-sys-body-small-font: var(--font-text);
+  --mat-sys-label-large-font: var(--font-text);
+  --mat-sys-label-medium-font: var(--font-text);
+  --mat-sys-label-small-font: var(--font-text);
+  --mat-select-trigger-text-font: var(--font-text);
+  --mat-select-panel-background-color: var(--color-surface-1);
+  --mat-option-label-text-font: var(--font-text);
+  --mat-menu-item-label-text-font: var(--font-text);
+  --mat-paginator-container-text-font: var(--font-text);
+  --mat-tab-label-text-font: var(--font-text);
+  --mat-tooltip-supporting-text-font: var(--font-text);
   /* Button label fonts — keep brand Inter instead of the prebuilt serif fallback */
   --mdc-text-button-label-text-font: var(--font-text);
   --mdc-filled-button-label-text-font: var(--font-text);
@@ -351,20 +534,38 @@ html[data-theme='dark'] .card {
   --mdc-outlined-button-label-text-font: var(--font-text);
   --mdc-filled-button-label-text-tracking: var(--tracking-brand);
   --mdc-text-button-label-text-tracking: var(--tracking-brand);
-  /* MDC container colors — Fortunate gold CTA with navy label */
-  --mdc-protected-button-container-color: var(--color-cta);
-  --mdc-protected-button-label-text-color: var(--color-on-cta);
-  --mdc-protected-button-hover-container-color: var(--color-cta-hover);
-  --mdc-protected-button-focus-container-color: var(--color-cta-hover);
-  --mdc-filled-button-container-color: var(--color-cta);
-  --mdc-filled-button-label-text-color: var(--color-on-cta);
-  --mdc-filled-button-hover-container-color: var(--color-cta-hover);
-  --mdc-filled-button-focus-container-color: var(--color-cta-hover);
-  --mdc-outlined-button-label-text-color: var(--color-primary);
-  --mdc-outlined-button-hover-label-text-color: var(--color-primary-hover);
-  --mdc-outlined-button-outline-color: var(--color-primary);
+  /* MDC container colors — brand gradient buttons, white labels.
+     The gradient itself is painted in the .mat-mdc-* rules below;
+     these tokens provide the solid fallback and the hover swap. */
+  --mdc-protected-button-container-color: var(--color-btn-base);
+  --mdc-protected-button-label-text-color: var(--color-on-btn);
+  --mdc-protected-button-hover-container-color: var(--color-btn-hover-bg);
+  --mdc-protected-button-hover-label-text-color: var(--color-btn-hover-text);
+  --mdc-protected-button-focus-container-color: var(--color-btn-hover-bg);
+  --mdc-protected-button-focus-label-text-color: var(--color-btn-hover-text);
+  --mdc-filled-button-container-color: var(--color-btn-base);
+  --mdc-filled-button-label-text-color: var(--color-on-btn);
+  --mdc-filled-button-hover-container-color: var(--color-btn-hover-bg);
+  --mdc-filled-button-hover-label-text-color: var(--color-btn-hover-text);
+  --mdc-filled-button-focus-container-color: var(--color-btn-hover-bg);
+  --mdc-filled-button-focus-label-text-color: var(--color-btn-hover-text);
+  --mdc-outlined-button-label-text-color: var(--color-btn-outline-text);
+  --mdc-outlined-button-hover-label-text-color: var(--color-on-btn);
+  --mdc-outlined-button-outline-color: transparent;
   --mdc-text-button-label-text-color: var(--color-primary);
   --mdc-text-button-hover-label-text-color: var(--color-primary-hover);
+  --mdc-text-button-container-shape: var(--radius-btn);
+  --mdc-filled-button-container-shape: var(--radius-btn);
+  --mdc-protected-button-container-shape: var(--radius-btn);
+  --mdc-outlined-button-container-shape: var(--radius-btn);
+  /* No state-layer tint — the hover is an authored colour swap, so the
+     fill must stay exactly the token colour in both themes. */
+  --mdc-filled-button-hover-state-layer-opacity: 0;
+  --mdc-filled-button-focus-state-layer-opacity: 0;
+  --mdc-filled-button-pressed-state-layer-opacity: 0;
+  --mdc-protected-button-hover-state-layer-opacity: 0;
+  --mdc-protected-button-focus-state-layer-opacity: 0;
+  --mdc-protected-button-pressed-state-layer-opacity: 0;
 }
 
 /* Menus, dialogs and select panels — white surface, soft nav-like shadow. */
@@ -376,30 +577,167 @@ html[data-theme='dark'] .card {
   border: 1px solid var(--color-hairline);
 }
 
-/* Toast panels — white card surface with tier-colored hairline.
-   .toast is a snackbar panelClass, so target the container for priority.
-   The MDC label paints with --mat-sys-inverse-on-surface, which would be
-   white-on-white here — remap it to the ink of the active theme. */
-.mat-mdc-snack-bar-container.toast {
+/* Filter selects: white panel, rounded rows, brand hover/selected states.
+   Same visual grammar as the top-nav dropdowns. */
+.mat-mdc-select-panel {
+  padding: 6px;
   background: var(--color-surface-1);
+}
+.mat-mdc-select-panel .mat-mdc-option {
+  border-radius: var(--radius-btn);
+  min-height: 40px;
+  margin: 1px 0;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--color-ink);
-  border: 1px solid var(--color-hairline-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-float);
+}
+.mat-mdc-select-panel .mat-mdc-option:hover:not(.mat-mdc-option-disabled) {
+  background: var(--color-surface-2);
+}
+.mat-mdc-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mat-mdc-option-multiple) {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.mat-mdc-select-panel .mat-mdc-option.mdc-list-item--selected .mdc-list-item__primary-text {
+  color: inherit;
+}
+
+/* Menu panel motion — a short slide-and-settle instead of Material's
+   scale-from-80%, so dropdowns feel anchored to their trigger. The exit
+   keeps a plain fade; CSS order decides, so it stays last. */
+.mat-mdc-menu-panel:not(.mat-menu-panel-exit-animation) {
+  transform-origin: top center;
+  animation: brand-menu-in 180ms cubic-bezier(0.22, 0.9, 0.24, 1) both !important;
+  transition: background-color 0.15s ease-out;
+}
+.mat-mdc-menu-panel.mat-menu-panel-exit-animation {
+  animation: brand-menu-out 120ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+@keyframes brand-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes brand-menu-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+}
+
+/* Filter selects share the dropdown motion — anchored slide, never the
+   Material scale-from-80% that reads as a pop-in. */
+.mat-select-panel-animations-enabled {
+  transform-origin: top center;
+  animation: brand-menu-in 160ms cubic-bezier(0.22, 0.9, 0.24, 1) both !important;
+}
+.mat-select-panel-animations-enabled.mat-select-panel-exit {
+  animation: brand-menu-out 110ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+/* Menu entries use the brand UI face, not Material's Roboto, and expose
+   the active route like the top navigation does. Material reads these
+   tokens on the panel, so setting them here reaches every label. */
+.mat-mdc-menu-panel {
+  --mat-menu-item-label-text-font: var(--font-text);
+  --mat-menu-item-label-text-size: 13px;
+  --mat-menu-item-label-text-weight: 600;
+  --mat-menu-item-label-text-tracking: var(--tracking-brand);
+  --mat-menu-item-label-text-line-height: 20px;
+  --mat-menu-container-color: var(--color-surface-1);
+  padding: 6px;
+  min-width: 190px;
+}
+.mat-mdc-menu-panel .mat-mdc-menu-content {
+  padding: 0;
+}
+.mat-mdc-menu-panel .mat-mdc-menu-item-text {
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-brand);
+}
+.mat-mdc-menu-panel .mat-mdc-menu-item {
+  border-radius: var(--radius-btn);
+  transition: background-color 0.15s ease-out, color 0.15s ease-out;
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-brand);
+  min-height: 40px;
+  color: var(--color-ink);
+}
+.mat-mdc-menu-panel .mat-mdc-menu-item:hover:not([disabled]) {
+  background: var(--color-surface-2);
+}
+.mat-mdc-menu-panel .mat-mdc-menu-item.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+/* Toast panels — brand card: white surface, tier accent rail on the left,
+   Proxima label. .toast is the snackbar panelClass; the surface node is
+   where MDC paints its background, so both are targeted. */
+.mat-mdc-snack-bar-container.toast {
   --mat-sys-inverse-surface: var(--color-surface-1);
-  --mdc-snackbar-container-color: var(--color-surface-1);
+  --mdc-snackbar-container-color: transparent;
   --mdc-snackbar-supporting-text-color: var(--color-ink);
   --mat-sys-inverse-on-surface: var(--color-ink);
   --mat-sys-on-surface: var(--color-ink);
+  --mdc-snackbar-container-shape: var(--radius-lg);
+  --mdc-snackbar-container-elevation-shadow: none;
+  border-radius: var(--radius-lg);
+  min-width: 280px;
+  max-width: min(92vw, 480px);
+  overflow: hidden;
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-text);
+}
+.mat-mdc-snack-bar-container.toast .mdc-snackbar__surface {
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-hairline-strong);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+  padding: 0 14px 0 16px;
+  align-items: center;
 }
 .mat-mdc-snack-bar-container.toast .mdc-snackbar__label {
   color: var(--color-ink);
+  font-family: var(--font-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-brand);
+  line-height: 1.45;
+  padding: 14px 0;
 }
-.mat-mdc-snack-bar-container.toast-error {
-  border-color: var(--color-danger);
+.mat-mdc-snack-bar-container.toast .mdc-snackbar__actions {
+  margin: 0;
 }
-.mat-mdc-snack-bar-container.toast-success {
-  border-color: var(--color-success);
+.mat-mdc-snack-bar-container.toast .mat-mdc-snack-bar-action {
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-weight: 700;
+}
+.mat-mdc-snack-bar-container.toast-success .mdc-snackbar__surface {
+  border-left-color: var(--color-success);
+}
+.mat-mdc-snack-bar-container.toast-error .mdc-snackbar__surface {
+  border-left-color: var(--color-danger);
+}
+.mat-mdc-snack-bar-container.toast-info .mdc-snackbar__surface {
+  border-left-color: var(--fortunate-5);
 }
 
 /* Status badge — soft pill: colored text on tinted background (soft,
@@ -433,6 +771,9 @@ html[data-theme='dark'] .card {
 }
 /* Dark theme: tinted badge backgrounds need more alpha to read on
    navy surfaces, with the brightened status inks. */
+html[data-theme='dark'] .status-badge {
+  color: #ffffff;
+}
 html[data-theme='dark'] .status-badge--danger {
   background: rgba(255, 122, 110, 0.16);
   color: var(--color-danger);
@@ -557,90 +898,73 @@ html[data-theme='dark'] .status-badge--success {
   color: var(--color-ink-tertiary);
 }
 
-/* Primary CTA pill — Fortunate gold fill, navy text, scale(0.95) press. */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: var(--color-cta);
-  color: var(--color-on-cta);
-  border: 1px solid var(--color-cta);
-  border-radius: var(--radius-pill);
-  padding: 8px 18px;
-  font-size: 14px;
-  font-weight: 600;
-  min-height: 40px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.login-cta:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-/* Feature-page CTA — historically scoped to the login page only, which left
-   "Nouveau produit" / "Nouvel utilisateur" / form submits on every other page
-   unstyled (bare text). Same gold CTA pill as .btn-primary; !important
-   overrides Material flat-button tokens, per the login-page original. */
+/* Primary CTA — brand gradient fill, white label, inverted hover.
+   .login-cta is the same treatment on a Material flat-button, so the
+   background rules keep !important to override MDC's token fill. */
+.btn-primary,
 .login-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: var(--color-cta) !important;
-  color: var(--color-on-cta) !important;
-  border: 1px solid var(--color-cta);
-  border-radius: var(--radius-pill) !important;
   padding: 8px 18px;
+  min-height: 40px;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: var(--tracking-brand);
-  min-height: 40px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  background-color: var(--color-btn-base);
+  background-image: var(--gradient-btn);
+  color: var(--color-on-btn);
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+}
+.login-cta {
+  background-color: var(--color-btn-base) !important;
+  background-image: var(--gradient-btn) !important;
+  color: var(--color-on-btn) !important;
+  border-radius: var(--radius-btn) !important;
 }
 .login-cta:hover:not([disabled]) {
-  background: var(--color-cta-hover) !important;
-  border-color: var(--color-cta-hover);
+  background-color: var(--color-btn-hover-bg) !important;
+  background-image: var(--gradient-btn-hover) !important;
+  color: var(--color-btn-hover-text) !important;
 }
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--color-btn-hover-bg);
+  background-image: var(--gradient-btn-hover);
+  color: var(--color-btn-hover-text);
+}
+.btn-primary:active:not(:disabled),
 .login-cta:active:not([disabled]) {
   transform: scale(0.95);
 }
+.btn-primary:disabled,
 .login-cta[disabled] {
-  opacity: 0.5;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-cta-hover);
-  border-color: var(--color-cta-hover);
-}
-.btn-primary:active:not(:disabled) {
-  transform: scale(0.95);
-}
-.btn-primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Secondary outlined pill */
+/* Secondary outlined pill — brand text + gradient hairline, filled hover. */
 .btn-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   background: transparent;
-  color: var(--color-primary);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-pill);
+  color: var(--color-btn-outline-text);
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
   padding: 8px 18px;
   font-size: 14px;
   font-weight: 600;
   min-height: 40px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease-out;
 }
 .btn-outline:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  background: var(--gradient-btn);
+  color: var(--color-on-btn);
 }
 .btn-outline:active:not(:disabled) {
   transform: scale(0.95);
@@ -648,6 +972,77 @@ html[data-theme='dark'] .status-badge--success {
 .btn-outline:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Solid destructive action (destructive confirm) — flat red, never gradient. */
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--color-danger);
+  color: #ffffff;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-btn);
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  cursor: pointer;
+  transition: filter 0.15s ease-out, transform 0.15s ease-out;
+}
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.btn-danger:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Shared weight for every call-to-action button (Proxima bold). */
+.btn-primary,
+.btn-outline,
+.login-cta,
+.btn-danger,
+.btn-danger-outline {
+  font-weight: 700;
+}
+
+/* Breathing room between a stacked form and its action button — only for
+   grid forms (side-by-side rows keep their baseline alignment). */
+form.grid > button[type='submit'],
+form.grid > .login-cta,
+form.grid > .btn-primary {
+  margin-top: 4px;
+}
+
+/* Count pins — product tile quantity and cart line count. White text on
+   the brand gradient, so they read the same in both themes. */
+.pin-badge {
+  background-color: var(--color-btn-base);
+  background-image: var(--gradient-btn);
+  color: #ffffff;
+  font-family: var(--font-text);
+  font-weight: 700;
+  box-shadow: var(--shadow-card);
+}
+
+/* Danger on a Material flat-button — must beat the filled-button rules. */
+.mat-mdc-unelevated-button.btn-danger,
+.mat-mdc-raised-button.btn-danger {
+  background-color: var(--color-danger) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-color: var(--color-danger) !important;
+  --mdc-filled-button-label-text-color: #ffffff;
+  --mdc-protected-button-label-text-color: #ffffff;
+}
+.mat-mdc-unelevated-button.btn-danger::after,
+.mat-mdc-raised-button.btn-danger::after {
+  display: none;
 }
 
 /* Danger outlined pill (destructive confirm) */
@@ -659,13 +1054,13 @@ html[data-theme='dark'] .status-badge--success {
   background: transparent;
   color: var(--color-danger);
   border: 1px solid var(--color-danger);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   padding: 8px 18px;
   font-size: 14px;
   font-weight: 600;
   min-height: 40px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease-out;
 }
 .btn-danger-outline:hover:not(:disabled) {
   background: rgba(179, 38, 30, 0.06);
@@ -685,6 +1080,7 @@ html[data-theme='dark'] .status-badge--success {
   border-radius: var(--radius-pill);
   background: var(--color-surface-1);
   color: var(--color-primary);
+  font-family: var(--font-text);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;

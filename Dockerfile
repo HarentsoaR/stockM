@@ -64,11 +64,17 @@ RUN groupadd --system spring && useradd --system --gid spring --home /app spring
 WORKDIR /app
 COPY --from=backend-build /build/app.jar app.jar
 
-USER spring
+# Entrypoint runs as root just long enough to fix the /storage volume
+# ownership (named volumes can be created as root by an older image), then
+# drops to the non-root `spring` user via setpriv before starting the JVM.
+# This is what keeps image uploads writable across rebuilds/volumes.
+COPY docker-entrypoint.sh /app/docker-entrypoint.sh
+RUN chmod +x /app/docker-entrypoint.sh
+
 EXPOSE 8080
 
 # Lightweight healthcheck: TCP probe (no curl/wget in JRE image)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=5 \
     CMD bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf "GET / HTTP/1.0\r\n\r\n" >&3' || exit 1
 
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+ENTRYPOINT ["/app/docker-entrypoint.sh"]

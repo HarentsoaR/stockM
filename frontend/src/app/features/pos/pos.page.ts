@@ -108,7 +108,7 @@ interface CartChange {
       </p>
     </header>
 
-    <div class="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_360px]">
+    <div class="mt-4 grid items-start gap-4 pb-24 lg:grid-cols-[1fr_360px] lg:pb-0">
       <!-- CATALOG -->
       <section class="card p-4">
         <form [formGroup]="searchForm" class="grid gap-3 sm:grid-cols-[1fr_180px_auto]">
@@ -134,13 +134,12 @@ interface CartChange {
               [attr.aria-label]="'Ajouter ' + item.productName + ' ' + (item.colorName || '') + ' ' + (item.sizeLabel || '')">
               @if ((inCartQty().get(item.variantId) ?? 0) > 0) {
                 <span
-                  class="cart-qty-badge absolute right-2 top-2 z-10 grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-[12px] font-bold"
-                  style="background: var(--color-cta); color: var(--color-on-cta);">
+                  class="cart-qty-badge pin-badge absolute right-2 top-2 z-10 grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-[12px] font-bold">
                   ×{{ inCartQty().get(item.variantId) }}
                 </span>
               }
               @if (item.imagePath) {
-                <img [src]="productsApi.imageUrl(item.productId)" class="h-28 w-full rounded-lg object-cover" alt="" />
+                <img [src]="productsApi.imageUrl(item.productId, item.imagePath)" class="h-28 w-full rounded-lg object-cover" alt="" />
               } @else {
                 <span class="grid h-28 w-full place-items-center rounded-lg bg-surface-2">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink-tertiary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -179,8 +178,7 @@ interface CartChange {
           @if (lines().length > 0) {
             <span
               #cartCount
-              class="cart-count-pill grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] font-bold"
-              style="background: var(--color-cta); color: var(--color-on-cta);">{{ lines().length }}</span>
+              class="cart-count-pill pin-badge grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] font-bold">{{ lines().length }}</span>
           }
         </h2>
 
@@ -250,7 +248,7 @@ interface CartChange {
                         min="0"
                         step="1"
                         [value]="line.overridePrice ?? ''"
-                        (change)="setPrice(line.item.variantId, $any($event.target).valueAsNumber)"
+                        (input)="setPrice(line.item.variantId, $any($event.target).valueAsNumber)"
                         class="login-input w-full"
                         placeholder="Prix imposé (optionnel, ≤ prix catalogue)" />
                     }
@@ -285,13 +283,11 @@ interface CartChange {
                   <span>Monnaie : <strong class="text-ink">{{ changeDue() | appMoney }}</strong></span>
                 </div>
               }
-              <button type="submit" class="btn-primary" [disabled]="payForm.invalid || lines().length === 0 || checkingOut()">
+              <button type="submit" class="btn-primary w-full" [disabled]="payForm.invalid || lines().length === 0 || checkingOut()">
                 {{ checkingOut() ? 'Encaissement…' : 'Encaisser ' + (provisionalTotal() | appMoney) }}
               </button>
+              <button type="button" mat-stroked-button class="w-full" (click)="clearCart()">Vider le panier</button>
             </form>
-            <div class="flex justify-center">
-              <button type="button" mat-button (click)="clearCart()">Vider le panier</button>
-            </div>
           }
         }
       </aside>
@@ -530,6 +526,9 @@ export class PosPage {
           : l,
       ),
     );
+    // Keep the imposed price across a mid-shift refresh, and let the cart
+    // total (computed from `lines`) pick it up on the same keystroke.
+    this.persistCart();
   }
 
   setCash(amount: number): void {

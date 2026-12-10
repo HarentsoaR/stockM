@@ -13,12 +13,12 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
     <h1 class="type-display m-0 text-[28px] text-ink">Données de référence</h1>
     <p class="mt-1 text-sm text-ink-subtle">Catégories, modèles, couleurs et tailles.</p>
 
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
-      <section class="card p-4">
+    <div class="mt-5 grid gap-6 lg:grid-cols-2">
+      <section class="card p-5">
         <h2 class="m-0 text-base text-ink">Catégories</h2>
-        <ul class="mt-2 divide-y divide-[var(--color-hairline)]">
+        <ul class="mt-4 divide-y divide-[var(--color-hairline)]">
           @for (c of categories(); track c.id) {
-            <li class="flex items-center justify-between py-2 text-sm">
+            <li class="flex items-center justify-between gap-3 py-3 text-sm">
               <span>{{ c.name }} <span class="text-ink-tertiary">({{ c.code }}, {{ systemLabel(c.sizeSystem) }})</span></span>
               <span class="flex items-center gap-2">
                 <span class="status-badge">{{ c.isActive ? 'Actif' : 'Archivé' }}</span>
@@ -29,7 +29,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
             <li class="py-4 text-center text-ink-tertiary">Aucune catégorie.</li>
           }
         </ul>
-        <form [formGroup]="catForm" (ngSubmit)="createCategory()" class="mt-3 grid grid-cols-2 gap-2">
+        <form [formGroup]="catForm" (ngSubmit)="createCategory()" class="mt-6 grid grid-cols-2 gap-3">
           <input formControlName="code" class="login-input" placeholder="Code * (ex. UPPER)" />
           <input formControlName="name" class="login-input" placeholder="Nom * (ex. Haut du corps)" />
           <select formControlName="sizeSystem" class="login-input">
@@ -42,27 +42,27 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
         </form>
       </section>
 
-      <section class="card p-4">
+      <section class="card p-5">
         <h2 class="m-0 text-base text-ink">Couleurs</h2>
-        <div class="mt-2 flex flex-wrap gap-2">
+        <div class="mt-3 flex flex-wrap gap-2">
           @for (c of colors(); track c.id) {
             <span class="status-badge">{{ c.name }}</span>
           } @empty {
             <span class="text-sm text-ink-tertiary">Aucune couleur.</span>
           }
         </div>
-        <form [formGroup]="colorForm" (ngSubmit)="createColor()" class="mt-3 flex gap-2">
+        <form [formGroup]="colorForm" (ngSubmit)="createColor()" class="mt-6 flex flex-col gap-3 sm:flex-row">
           <input formControlName="name" class="login-input" placeholder="Nouvelle couleur *" />
           <button type="submit" mat-flat-button class="login-cta" [disabled]="colorForm.invalid">Ajouter</button>
         </form>
       </section>
 
-      <section class="card p-4">
+      <section class="card p-5">
         <h2 class="m-0 text-base text-ink">Modèles</h2>
         @if (selectedCategoryId()) {
-          <ul class="mt-2 divide-y divide-[var(--color-hairline)]">
+          <ul class="mt-4 divide-y divide-[var(--color-hairline)]">
             @for (m of models(); track m.id) {
-              <li class="flex items-center justify-between py-2 text-sm">
+              <li class="flex items-center justify-between gap-3 py-3 text-sm">
                 <span>{{ m.name }}</span>
                 <span class="flex items-center gap-2">
                   <span class="status-badge">{{ m.isActive ? 'Actif' : 'Archivé' }}</span>
@@ -74,7 +74,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
             }
           </ul>
         }
-        <form [formGroup]="modelForm" (ngSubmit)="createModel()" class="mt-3 grid gap-2">
+        <form [formGroup]="modelForm" (ngSubmit)="createModel()" class="mt-6 grid gap-3">
           <select formControlName="categoryId" class="login-input" (change)="loadModelsFor($any($event.target).value)">
             <option value="">— Choisir une catégorie —</option>
             @for (c of categories(); track c.id) {
@@ -86,12 +86,12 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
         </form>
       </section>
 
-      <section class="card p-4">
+      <section class="card p-5">
         <h2 class="m-0 text-base text-ink">Tailles</h2>
-        <div class="mt-2 flex flex-col gap-4">
+        <div class="mt-3 flex flex-col gap-5">
           @for (system of systems; track system) {
             <div>
-              <p class="mb-1 text-[12px] uppercase tracking-wide text-ink-tertiary">{{ systemLabel(system) }}</p>
+              <p class="mb-2 text-[12px] uppercase tracking-wide text-ink-tertiary">{{ systemLabel(system) }}</p>
               <div class="flex flex-wrap gap-2">
                 @for (s of sizesFor(system)(); track s.id) {
                   <span class="status-badge">{{ s.label }}</span>
@@ -102,7 +102,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
             </div>
           }
         </div>
-        <form [formGroup]="sizeForm" (ngSubmit)="createSize()" class="mt-3 grid grid-cols-3 gap-2">
+        <form [formGroup]="sizeForm" (ngSubmit)="createSize()" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <select formControlName="system" class="login-input">
             <option value="CLOTHING">Vêtement</option><option value="SHOE">Chaussure</option>
           </select>

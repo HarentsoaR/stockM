@@ -46,7 +46,7 @@ export const routes: Routes = [
           import('./features/history/sale-detail.page').then((m) => m.SaleDetailPage),
         data: { roles: ['ADMIN', 'MANAGER', 'CASHIER'] },
       },
-      // Old /inventory* URLs redirect to the merged « Produits & stock » page.
+      // Old /inventory* URLs redirect to the merged « Catalogue & stock » page.
       { path: 'inventory', redirectTo: '/products', pathMatch: 'full' },
       { path: 'inventory/movements', redirectTo: '/products', pathMatch: 'full' },
       { path: 'inventory/low-stock', redirectTo: '/products', pathMatch: 'full' },

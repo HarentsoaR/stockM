@@ -28,17 +28,10 @@ import { environment } from '../../../environments/environment';
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
     }
     .login-cta {
-      background: var(--color-cta) !important;
-      color: var(--color-on-cta) !important;
-      border-radius: var(--radius-pill) !important;
       min-height: 44px;
       font-weight: 600;
       letter-spacing: var(--tracking-brand);
-      transition: all 0.2s ease;
     }
-    .login-cta:hover:not([disabled]) { background: var(--color-cta-hover) !important; }
-    .login-cta:active:not([disabled]) { transform: scale(0.95); }
-    .login-cta[disabled] { opacity: 0.5; }
   `,
   template: `
     <main class="grid min-h-screen place-items-center">

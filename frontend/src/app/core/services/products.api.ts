@@ -91,9 +91,14 @@ export class ProductsApi extends BaseApi {
     return this.http.delete<void>(`${this.baseUrl}/products/${productId}/image`);
   }
 
-  /** Direct URL usable as <img src> (cookie-authenticated). */
-  imageUrl(productId: string): string {
-    return `${this.baseUrl}/products/${productId}/image`;
+  /**
+   * Direct URL usable as `<img src>` (cookie-authenticated). Pass the product's
+   * `imagePath` as `version` so a replaced picture gets a brand-new URL and the
+   * browser never shows a stale cached copy.
+   */
+  imageUrl(productId: string, version?: string | null): string {
+    const base = `${this.baseUrl}/products/${productId}/image`;
+    return version ? `${base}?v=${encodeURIComponent(version)}` : base;
   }
 }
 

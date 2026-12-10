@@ -1,25 +1,26 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ProductListPage } from './product-list.page';
 import { InventoryTable } from '../inventory/inventory.page';
 import { MovementJournal } from '../inventory/movements.page';
 
-type StockTab = 'produits' | 'stock' | 'mouvements';
+type StockTab = 'catalogue' | 'mouvements';
 
 /**
- * « Produits & stock » — the single page replacing the former Products and
- * Inventory pages (same data domain, two pages was a training burden).
- * Three tabs: products (catalogue + création), stock (per-variant table
- * with entrée / ajustement / historique), movements (immutable journal).
- * The active tab is mirrored in the `?tab=` query param so deep links and
- * the old /inventory/movements bookmark map to the right view.
+ * « Catalogue & stock » — one page for the whole article lifecycle: create
+ * a product with its first variant and initial quantity, add variants,
+ * manage stock per variant, and read the immutable movement journal.
+ *
+ * The former « Produits » tab was merged into « Catalogue » (one list,
+ * grouped by product) because creating a product then hunting for its
+ * stock in another tab was the main training burden. The active tab is
+ * mirrored in `?tab=` so deep links keep working.
  */
 @Component({
   selector: 'app-products-stock',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProductListPage, InventoryTable, MovementJournal],
+  imports: [InventoryTable, MovementJournal],
   styles: `
-    /* Tab bar: quiet pills on a hairline, active = brand navy underline.
+    /* Tab bar: quiet labels on a hairline, active = brand underline.
        Underline (not pill fill) keeps the spatial metaphor "same page,
        different section". */
     .tab-btn {
@@ -30,8 +31,10 @@ type StockTab = 'produits' | 'stock' | 'mouvements';
       border-bottom: 2px solid transparent;
       border-radius: 0;
       color: var(--color-ink-muted);
+      font-family: var(--font-text);
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
+      letter-spacing: var(--tracking-brand);
       cursor: pointer;
       transition: color 0.15s ease, border-color 0.15s ease;
     }
@@ -39,24 +42,20 @@ type StockTab = 'produits' | 'stock' | 'mouvements';
     .tab-btn--active {
       color: var(--color-primary);
       border-bottom-color: var(--color-primary);
-      font-weight: 600;
+      font-weight: 700;
     }
   `,
   template: `
     <div>
-      <h1 class="type-display m-0 text-[28px] text-ink">Produits & stock</h1>
-      <p class="mt-1 mb-0 text-sm text-ink-subtle">Catalogue et niveaux de stock.</p>
+      <h1 class="type-display m-0 text-[28px] text-ink">Catalogue & stock</h1>
+      <p class="mt-1 mb-0 text-sm text-ink-subtle">Produits, variantes et niveaux de stock, au même endroit.</p>
     </div>
 
-    <div class="mt-4 flex flex-wrap gap-1 border-b border-hairline" role="tablist" aria-label="Sections Produits & stock">
+    <div class="mt-4 flex flex-wrap gap-1 border-b border-hairline" role="tablist" aria-label="Sections Catalogue et stock">
       <button type="button" role="tab" class="tab-btn"
-              [class.tab-btn--active]="tab() === 'produits'"
-              [attr.aria-selected]="tab() === 'produits'"
-              (click)="setTab('produits')">Produits</button>
-      <button type="button" role="tab" class="tab-btn"
-              [class.tab-btn--active]="tab() === 'stock'"
-              [attr.aria-selected]="tab() === 'stock'"
-              (click)="setTab('stock')">Stock par article</button>
+              [class.tab-btn--active]="tab() === 'catalogue'"
+              [attr.aria-selected]="tab() === 'catalogue'"
+              (click)="setTab('catalogue')">Catalogue</button>
       <button type="button" role="tab" class="tab-btn"
               [class.tab-btn--active]="tab() === 'mouvements'"
               [attr.aria-selected]="tab() === 'mouvements'"
@@ -65,9 +64,8 @@ type StockTab = 'produits' | 'stock' | 'mouvements';
 
     <div class="mt-4">
       @switch (tab()) {
-        @case ('stock') { <app-inventory-table /> }
         @case ('mouvements') { <app-movement-journal /> }
-        @default { <app-product-list /> }
+        @default { <app-inventory-table /> }
       }
     </div>
   `,
@@ -76,12 +74,13 @@ export class ProductsStockPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  readonly tab = signal<StockTab>('produits');
+  readonly tab = signal<StockTab>('catalogue');
 
   constructor() {
     const requested = this.route.snapshot.queryParamMap.get('tab');
-    if (requested === 'stock' || requested === 'mouvements') {
-      this.tab.set(requested);
+    // Legacy deep links (products / stock tabs) now land on the catalogue.
+    if (requested === 'mouvements') {
+      this.tab.set('mouvements');
     }
   }
 

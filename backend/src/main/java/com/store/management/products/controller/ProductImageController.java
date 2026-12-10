@@ -76,9 +76,15 @@ public class ProductImageController {
             throw new ResourceNotFoundException("Image", productId);
         }
         ReadResult image = imageStorage.read(product.getImagePath());
+        // The image URL is versioned by the browser (…/image?v=<imagePath>)
+        // and every upload generates a new UUID filename, so the content for
+        // a given URL never changes → safe to cache immutably. A replacement
+        // therefore shows up immediately instead of serving a stale copy.
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(image.contentType()))
                 .header("Content-Disposition", "inline")
+                .header("Cache-Control", "private, max-age=31536000, immutable")
+                .eTag("\"" + product.getImagePath() + "\"")
                 .body(image.content());
     }
 
