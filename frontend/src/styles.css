@@ -255,6 +255,11 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Full-screen sheets on phones freeze the page behind them. */
+body.no-scroll {
+  overflow: hidden;
+}
+
 /* Native controls inherit the brand UI face — inputs, selects, textareas,
    buttons and their option lists (Material ones are handled by the tokens
    above, this covers the plain <select> used in product variants). */
