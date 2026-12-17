@@ -12,30 +12,38 @@ import { ConfigStore } from '../../core/services/config.store';
  */
 const ARIARY_CODES = new Set(['MGA', 'ARI']);
 
+/** Pure formatter — shared by the MoneyPipe and ECharts tooltips/axes. */
+export function formatMoney(
+  value: number | string | null | undefined,
+  currency = 'EUR',
+): string {
+  if (value === null || value === undefined || value === '') {
+    return '—';
+  }
+  const amount = typeof value === 'string' ? Number(value) : value;
+  if (Number.isNaN(amount)) {
+    return String(value);
+  }
+  if (ARIARY_CODES.has(currency.toUpperCase())) {
+    // Ariary denominations run 100, 200, 500, 1000, 2000, 5000, 10000,
+    // 20000 Ar — a non-decimal currency in practice: no decimal comma,
+    // rounded to the nearest ariary.
+    const digits = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(amount);
+    return `${digits} Ar`;
+  }
+  try {
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`;
+  }
+}
+
 @Pipe({ name: 'appMoney' })
 export class MoneyPipe implements PipeTransform {
   private readonly configStore = inject(ConfigStore);
 
   transform(value: number | string | null | undefined, currencyOverride?: string): string {
-    if (value === null || value === undefined || value === '') {
-      return '—';
-    }
     const currency = currencyOverride ?? this.configStore.current()?.currency ?? 'EUR';
-    const amount = typeof value === 'string' ? Number(value) : value;
-    if (Number.isNaN(amount)) {
-      return String(value);
-    }
-    if (ARIARY_CODES.has(currency.toUpperCase())) {
-      // Ariary denominations run 100, 200, 500, 1000, 2000, 5000, 10000,
-      // 20000 Ar — a non-decimal currency in practice: no decimal comma,
-      // rounded to the nearest ariary.
-      const digits = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(amount);
-      return `${digits} Ar`;
-    }
-    try {
-      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(amount);
-    } catch {
-      return `${amount.toFixed(2)} ${currency}`;
-    }
+    return formatMoney(value, currency);
   }
 }
