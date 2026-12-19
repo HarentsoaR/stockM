@@ -51,7 +51,54 @@ docker compose logs app | grep -i flyway   # migrations OK
 curl -i http://localhost:8080/api/v1/auth/csrf   # 200 => app en vie
 ```
 
-## Limites définies (Step 30)
+## Sauvegarde et restauration (Step 35/38)
+
+```bash
+cd deployment
+./backup-db.sh                                  # dump horodaté + rétention (BACKUPS_KEEP=14)
+./restore-db.sh backups/db-YYYYMMDD-HHMMSS.sql.gz   # test de restauration dans la DB `restore_test`
+```
+
+- Backups : `backups/db-*.sql.gz` (pg_dump hors du volume de la base), horodatés,
+  log dans `backups/backup.log` (succès ET échec). Copier le dossier `backups/`
+  vers un disque/serveur EXTERNE (lettre réseau, NAS, robocopy planifié) —
+  un backup sur la même machine n'est pas une sauvegarde.
+- **La restauration a été testée** (`restore_test`) : les 4 migrations Flyway
+  rejouent et les compteurs clés concordent. Un backup non testé n'est pas fiable.
+- La DB temporaire de test est ensuite supprimée (`DROP DATABASE restore_test`).
+
+### Procédure de recovery de référence (baseline, Step 38)
+
+1. Nouveau PC → installer Docker Desktop (ou lancer `docker compose up -d`).
+2. Restaurer le package applicatif + `deployment/.env` (configuration).
+3. Restaurer les fichiers hors-JAR depuis leur backup : `storage/` (images,
+   reçus, logs) — via le même chemin volume `../storage:/storage`.
+4. Charger le dernier backup fiable : `./restore-db.sh backups/db-…
+   clothes_management` (avec l'app stoppée : `docker compose stop app`).
+5. La reconstruction de la vendange, images et reçus vivent à côté — vérifier
+   le chemin `STORAGE_ROOT` et la connectivité : `docker compose ps` + healthcheck.
+6. Retendre : login, inventaire, vente de test, génération de reçu, dashboard.
+7. La base de repli peut alors jouter le LAN à l'adresse habituelle (IP fixe
+   ou réservation DHCP du routeur recommandée).
+
+### Plan HA optionnel (documenté, non déployé)
+
+Réplication PostgreSQL + bascule automatique = infrastructure séparée :
+host secondaire, streaming replication, failover testé, anti split-brain
+(voir planning Phase 14 Step 38). Non nécessaire au lancement d'une seule
+boutique ; le baseline ci-dessus suffit (RTO < 1 h, RDO = dernier backup).
+
+## Installation / mise à jour (Step 37)
+
+- Installation : "Démarrage" ci-dessus (Docker Desktop requis ; fonctionne
+  sans accès internet après la première extraction des images).
+- Mise à jour du backend : `docker compose build app && docker compose up -d app`
+  (`restart: unless-stopped` + healthcheck ; le JAR reconstruit le static frontend
+  quand il sera intégré sous `backend/src/main/resources/static`).
+- Packet frontend Angular : pas encore intégré — lors de l'intégration du front,
+  `ng build --output-path ../backend/src/main/resources/static` puis rebuild.
+
+## Limites définies (Steps 30/36)
 
 - Uploads : `UPLOAD_MAX_FILE_SIZE=10MB` / `UPLOAD_MAX_REQUEST_SIZE=50MB` (env).
 - Sessions : 30 min (expiry), cookie `SameSite=Lax`.

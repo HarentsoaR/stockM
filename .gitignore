@@ -42,5 +42,6 @@ frontend/.angular/
 frontend/test-results/
 frontend/playwright-report/
 
-# --- Superpowers scratch ---
+# --- Superpowers / Playwright scratch (never commit) ---
 .superpowers/
+.playwright-mcp/

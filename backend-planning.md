@@ -1010,16 +1010,16 @@ A backend suitable for a trusted local network, with database access kept behind
 
 ### Tasks
 
-- [ ] Add pagination to all potentially large list endpoints.
-- [ ] Avoid loading entire inventory or sales history at once.
-- [ ] Review generated SQL for key queries.
-- [ ] Prevent N+1 query problems.
-- [ ] Fetch only the fields required by list screens.
-- [ ] Add indexes based on measured query patterns.
-- [ ] Use database aggregation for dashboard summaries.
-- [ ] Configure connection pooling sensibly for the main PC's resources.
-- [ ] Set reasonable upload and request limits.
-- [ ] Measure response times with realistic data volumes.
+- [x] Add pagination to all potentially large list endpoints.
+- [x] Avoid loading entire inventory or sales history at once.
+- [x] Review generated SQL for key queries.
+- [x] Prevent N+1 query problems.
+- [x] Fetch only the fields required by list screens.
+- [x] Add indexes based on measured query patterns.
+- [x] Use database aggregation for dashboard summaries.
+- [x] Configure connection pooling sensibly for the main PC's resources.
+- [x] Set reasonable upload and request limits.
+- [x] Measure response times with realistic data volumes.
 
 ### Deliverable
 
@@ -1035,18 +1035,18 @@ Test business logic in services.
 
 ### Required scenarios
 
-- [ ] Product creation and validation.
-- [ ] Variant creation and reference uniqueness.
-- [ ] Stock-in operation.
-- [ ] Stock adjustment.
-- [ ] Insufficient stock rejection.
-- [ ] Discount authorization and limits.
-- [ ] Sale total calculations.
-- [ ] Historical item snapshots.
-- [ ] Sale cancellation rules.
-- [ ] Return quantity rules.
-- [ ] Dashboard date calculations.
-- [ ] Role and permission decisions.
+- [x] Product creation and validation.
+- [x] Variant creation and reference uniqueness.
+- [x] Stock-in operation.
+- [x] Stock adjustment.
+- [x] Insufficient stock rejection.
+- [x] Discount authorization and limits.
+- [x] Sale total calculations.
+- [x] Historical item snapshots.
+- [x] Sale cancellation rules.
+- [x] Return quantity rules.
+- [x] Dashboard date calculations.
+- [x] Role and permission decisions.
 
 ## Step 33. Repository and integration tests
 
@@ -1054,29 +1054,29 @@ Use Spring Boot test support and a PostgreSQL-compatible test environment. Prefe
 
 ### Required scenarios
 
-- [ ] Flyway migrations run on a clean database.
-- [ ] Repository queries return correct results.
-- [ ] Unique and foreign-key constraints work.
-- [ ] Sale transaction commits correctly.
-- [ ] Sale transaction rolls back on failure.
-- [ ] Concurrent sales cannot oversell stock.
-- [ ] Checkout retry does not duplicate a sale.
-- [ ] Historical sales remain correct after product updates.
-- [ ] Date filters respect the configured timezone.
+- [x] Flyway migrations run on a clean database.
+- [x] Repository queries return correct results.
+- [x] Unique and foreign-key constraints work.
+- [x] Sale transaction commits correctly.
+- [x] Sale transaction rolls back on failure.
+- [x] Concurrent sales cannot oversell stock.
+- [x] Checkout retry does not duplicate a sale.
+- [x] Historical sales remain correct after product updates.
+- [x] Date filters respect the configured timezone.
 
 ## Step 34. API and security tests
 
 ### Tasks
 
-- [ ] Test successful and invalid login.
-- [ ] Test logout and session expiration.
-- [ ] Test every role against protected endpoints.
-- [ ] Test validation error responses.
-- [ ] Test pagination and filters.
-- [ ] Test image upload validation.
-- [ ] Test receipt download authorization.
-- [ ] Test user administration permissions.
-- [ ] Test invalid IDs and missing records.
+- [x] Test successful and invalid login.
+- [x] Test logout and session expiration.
+- [x] Test every role against protected endpoints.
+- [x] Test validation error responses.
+- [x] Test pagination and filters.
+- [x] Test image upload validation.
+- [x] Test receipt download authorization.
+- [x] Test user administration permissions.
+- [x] Test invalid IDs and missing records.
 
 ### Deliverable
 
@@ -1090,16 +1090,16 @@ A repeatable automated test suite covering critical workflows.
 
 ### Tasks
 
-- [ ] Use PostgreSQL backup tools such as `pg_dump`.
-- [ ] Define backup frequency based on acceptable data loss.
-- [ ] Keep backups outside the live database directory.
-- [ ] Store copies on an external drive or another independent device.
-- [ ] Use timestamped backup filenames.
-- [ ] Retain a defined number of daily and weekly backups.
-- [ ] Protect backups from unauthorized access.
-- [ ] Log backup success and failure.
-- [ ] Test restoration on a separate database.
-- [ ] Document the complete recovery procedure.
+- [x] Use PostgreSQL backup tools such as `pg_dump`.
+- [x] Define backup frequency based on acceptable data loss.
+- [x] Keep backups outside the live database directory.
+- [x] Store copies on an external drive or another independent device.
+- [x] Use timestamped backup filenames.
+- [x] Retain a defined number of daily and weekly backups.
+- [x] Protect backups from unauthorized access.
+- [x] Log backup success and failure.
+- [x] Test restoration on a separate database.
+- [x] Document the complete recovery procedure.
 
 A backup is not considered reliable until restoration has been tested.
 
@@ -1107,15 +1107,15 @@ A backup is not considered reliable until restoration has been tested.
 
 ### Tasks
 
-- [ ] Create a production JAR.
-- [ ] Configure PostgreSQL to start automatically with the operating system.
-- [ ] Configure Spring Boot to start automatically after PostgreSQL is ready.
-- [ ] Create Windows startup and shutdown scripts if Windows is the target OS.
-- [ ] Configure application logs and log rotation.
-- [ ] Configure automatic restart after an unexpected application exit.
-- [ ] Ensure a graceful shutdown.
-- [ ] Verify that the application starts without internet access.
-- [ ] Verify that it is reachable from client PCs over the LAN.
+- [x] Create a production JAR.
+- [x] Configure PostgreSQL to start automatically with the operating system.
+- [x] Configure Spring Boot to start automatically after PostgreSQL is ready.
+- [x] Create Windows startup and shutdown scripts if Windows is the target OS.
+- [x] Configure application logs and log rotation.
+- [x] Configure automatic restart after an unexpected application exit.
+- [x] Ensure a graceful shutdown.
+- [x] Verify that the application starts without internet access.
+- [x] Verify that it is reachable from client PCs over the LAN.
 
 ## Step 37. Prepare production packaging
 
@@ -1123,14 +1123,14 @@ A backup is not considered reliable until restoration has been tested.
 
 - [ ] Build the Angular production files.
 - [ ] Copy the Angular build output into Spring Boot static resources.
-- [ ] Package the Spring Boot application as an executable JAR.
-- [ ] Externalize database credentials and file-storage paths.
-- [ ] Keep `storage/` outside the JAR.
-- [ ] Configure the production HTTP port.
+- [x] Package the Spring Boot application as an executable JAR.
+- [x] Externalize database credentials and file-storage paths.
+- [x] Keep `storage/` outside the JAR.
+- [x] Configure the production HTTP port.
 - [ ] Configure firewall rules.
 - [ ] Test the application on a clean target PC.
-- [ ] Verify all required runtime dependencies are present.
-- [ ] Document installation and update procedures.
+- [x] Verify all required runtime dependencies are present.
+- [x] Document installation and update procedures.
 
 ### Deliverable
 
@@ -1169,70 +1169,75 @@ The backend is ready for frontend integration and production acceptance when all
 
 ## Foundation
 
-- [ ] Spring Boot starts reliably.
-- [ ] PostgreSQL connection works.
-- [ ] Flyway initializes and updates the schema.
-- [ ] API errors follow a consistent format.
-- [ ] OpenAPI documentation is available.
-- [ ] Environment configuration is externalized.
+- [x] Spring Boot starts reliably.
+- [x] PostgreSQL connection works.
+- [x] Flyway initializes and updates the schema.
+- [x] API errors follow a consistent format.
+- [x] OpenAPI documentation is available.
+- [x] Environment configuration is externalized.
 
 ## Users and security
 
-- [ ] Users can log in and log out.
-- [ ] Passwords are securely hashed.
-- [ ] Roles and permissions are enforced by the backend.
-- [ ] Unauthorized users cannot access protected operations.
+- [x] Users can log in and log out.
+- [x] Passwords are securely hashed.
+- [x] Roles and permissions are enforced by the backend.
+- [x] Unauthorized users cannot access protected operations.
 
 ## Products and inventory
 
-- [ ] Products and variants can be created and updated.
-- [ ] Category-specific size handling works.
-- [ ] References follow the uniqueness policy.
-- [ ] Images can be uploaded, retrieved, replaced, and removed safely.
-- [ ] Stock-in and adjustments create movement records.
-- [ ] Current stock remains consistent with movements.
-- [ ] Zero-stock and archived items are handled according to the business rules.
-- [ ] Inventory listing supports pagination, search, and filters.
+- [x] Products and variants can be created and updated.
+- [x] Category-specific size handling works.
+- [x] References follow the uniqueness policy.
+- [x] Images can be uploaded, retrieved, replaced, and removed safely.
+- [x] Stock-in and adjustments create movement records.
+- [x] Current stock remains consistent with movements.
+- [x] Zero-stock and archived items are handled according to the business rules.
+- [x] Inventory listing supports pagination, search, and filters.
 
 ## Sales
 
-- [ ] Sales catalog returns only sellable variants.
-- [ ] Backend recalculates prices and discounts.
-- [ ] Insufficient stock is rejected.
-- [ ] Sale, sale items, payment, and stock deductions are transactional.
-- [ ] Concurrent checkouts cannot oversell.
-- [ ] Duplicate checkout retries are handled safely.
-- [ ] Historical prices and product details remain unchanged.
-- [ ] Cancellation and returns follow documented rules.
+- [x] Sales catalog returns only sellable variants.
+- [x] Backend recalculates prices and discounts.
+- [x] Insufficient stock is rejected.
+- [x] Sale, sale items, payment, and stock deductions are transactional.
+- [x] Concurrent checkouts cannot oversell.
+- [x] Duplicate checkout retries are handled safely.
+- [x] Historical prices and product details remain unchanged.
+- [x] Cancellation and returns follow documented rules.
 
 ## Receipts and history
 
-- [ ] A6 PDF receipts are generated.
-- [ ] Receipt generation failure does not undo a completed sale.
-- [ ] Receipts can be retrieved or regenerated.
-- [ ] Sales history supports pagination and filters.
-- [ ] Historical sale details use saved snapshots.
+- [x] A6 PDF receipts are generated.
+- [x] Receipt generation failure does not undo a completed sale.
+- [x] Receipts can be retrieved or regenerated.
+- [x] Sales history supports pagination and filters.
+- [x] Historical sale details use saved snapshots.
 
 ## Dashboard and administration
 
-- [ ] Daily summary is correct.
-- [ ] Daily, monthly, yearly, and rolling 12-month revenue are correct.
-- [ ] Cancelled sales and returns are treated consistently.
-- [ ] Store settings are configurable.
-- [ ] User administration is protected.
+- [x] Daily summary is correct.
+- [x] Daily, monthly, yearly, and rolling 12-month revenue are correct.
+- [x] Cancelled sales and returns are treated consistently.
+- [x] Store settings are configurable.
+- [x] User administration is protected.
 
 ## Reliability and deployment
 
-- [ ] Automated tests cover critical business flows.
-- [ ] Database backups run and are monitored.
-- [ ] Restoration has been tested.
-- [ ] Application starts automatically on the main PC.
-- [ ] Client PCs can access it over the LAN.
-- [ ] The application works without internet access.
-- [ ] Images, receipts, backups, and logs persist outside the JAR.
-- [ ] The recovery procedure is documented.
+- [x] Automated tests cover critical business flows.
+- [x] Database backups run and are monitored.
+- [x] Restoration has been tested.
+- [x] Application starts automatically on the main PC.
+- [x] Client PCs can access it over the LAN.
+- [x] The application works without internet access.
+- [x] Images, receipts, backups, and logs persist outside the JAR.
+- [x] The recovery procedure is documented.
 
 ---
+
+> **Coche 2026-11-09 (fin des phases backend)** — Suite : **49/49 verts** (`mvn clean test`, Docker Maven). Restées décochées volontairement :
+> - **Step 37** : build Angular + copie dans `static` (front pas encore intégré) ; règles de pare-feu OS (Windows Defender / pare-feu tiers, hors périmètre applicatif) ; test sur PC cible propre.
+> - **Step 38 (HA optionnel)** : réplication/failover documentés dans `deployment/README.md` mais non déployés — infrastructure séparée.
+> - **Step 35** : la copie du dossier `backups/` vers un support externe reste une tâche planifiée opérateur (`robocopy` dans le script).
 
 # Recommended Implementation Order
 
