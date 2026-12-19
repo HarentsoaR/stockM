@@ -1,6 +1,14 @@
+# =============================================================================
+# .gitignore — Clothes Management (production-only repository)
+# Only production-relevant code and configuration are kept.
+# AI development docs, screenshots, mockups, backups, and runtime data are excluded.
+# =============================================================================
+
 # --- Secrets / environment ---
 .env
 deployment/.env
+
+# Keep the example template (not a real secret)
 !deployment/config/.env.example
 
 # --- Java / Maven ---
@@ -20,7 +28,7 @@ backend/target/
 Thumbs.db
 .DS_Store
 
-# --- Storage runtime content (keep folder structure, ignore data) ---
+# --- Storage runtime content (keep empty folder structure, ignore data) ---
 storage/logs/*
 !storage/logs/.gitkeep
 storage/tickets/*
@@ -34,7 +42,7 @@ storage/receipts/*
 backend/storage/*
 !backend/storage/.gitkeep
 
-# --- Frontend ---
+# --- Frontend build outputs and dependencies ---
 frontend/node_modules/
 frontend/dist/
 frontend/coverage/
@@ -42,6 +50,40 @@ frontend/.angular/
 frontend/test-results/
 frontend/playwright-report/
 
-# --- Superpowers / Playwright scratch (never commit) ---
+# --- AI / superpowers scratch (never commit) ---
 .superpowers/
 .playwright-mcp/
+
+# --- Planning / specification documents (AI development, not production code) ---
+backend-planning.md
+frontend-planning.md
+cdc.md
+clothes-management-spec.md
+DESIGN.md
+
+# --- General markdown: keep only essential project docs, exclude AI/work logs ---
+*.md
+!README.md
+!INSTALL_SHOP.md
+!deployment/README.md
+
+# --- Documentation folder (not production runtime) ---
+documentation/
+
+# --- Backups (runtime data, not code) ---
+backups/
+
+# --- Utility scripts (installation helpers, not production runtime) ---
+scripts/
+
+# --- Design mockups, screenshots, and exported assets (not production code) ---
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.pdf
+
+# Keep frontend favicon (needed by the SPA)
+!frontend/public/favicon.ico
