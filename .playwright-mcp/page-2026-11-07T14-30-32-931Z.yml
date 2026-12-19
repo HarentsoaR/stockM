@@ -1,9 +1,0 @@
-- generic [ref=f9e3]:
-  - banner [ref=f9e4]:
-    - button "Store" [ref=f9e5]
-    - button "Administrateur Admin" [ref=f9e12]:
-      - text: Administrateur
-      - generic [ref=f9e13]: Admin
-  - generic [ref=f9e14]:
-    - navigation "Navigation principale" [ref=f9e15]
-    - main [ref=f9e23]
