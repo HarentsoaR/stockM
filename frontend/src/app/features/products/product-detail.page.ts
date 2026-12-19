@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterRenderEffect,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
 import { ProductsApi, CatalogDataApi } from '../../core/services/products.api';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../shared/confirm-dialog';
@@ -11,11 +20,42 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 @Component({
   selector: 'app-product-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MoneyPipe],
+  imports: [ReactiveFormsModule, RouterLink, MoneyPipe],
+  styles: `
+    .variant-row { transition: background-color 0.15s ease; }
+    .variant-row:hover { background: var(--color-surface-2); }
+
+    /* Phones: each variant becomes a compact card (reference + status, then
+       color/size/price/stock, then the icon actions) — no sideways scroll. */
+    @media (max-width: 639px) {
+      table, tbody { display: block; }
+      thead { display: none; }
+      .variant-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 8px;
+        align-items: start;
+        padding: 10px 0;
+      }
+      .variant-row > td { display: block; padding: 0; }
+      .variant-row .c-ref { grid-column: 1; grid-row: 1; }
+      .variant-row .c-status { grid-column: 2; grid-row: 1; justify-self: end; padding-top: 2px; }
+      .variant-row .c-color,
+      .variant-row .c-size,
+      .variant-row .c-price,
+      .variant-row .c-stock { display: none; }
+      .variant-row .c-actions { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+      .row-actions .icon-action { width: 38px; height: 38px; border-radius: 10px; }
+      .empty-row { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .variant-row { transition: none; }
+    }
+  `,
   template: `
     @if (product(); as p) {
       <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div class="min-w-0">
           <a routerLink="/products" class="text-sm text-ink-subtle no-underline hover:text-ink">← Catalogue</a>
           <h1 class="type-display mt-2 mb-0 text-[28px] text-ink">{{ p.name }}</h1>
           <p class="mt-1 mb-0 text-sm text-ink-subtle">{{ p.categoryName }} / {{ p.modelName }}</p>
@@ -23,12 +63,30 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
             <p class="mt-2 mb-0 text-sm text-ink-muted">{{ p.description }}</p>
           }
         </div>
-        <div class="flex flex-col items-end gap-2">
+        <div class="flex shrink-0 items-start gap-3">
           @if (p.imagePath) {
             <img [src]="api.imageUrl(p.id, p.imagePath)" class="h-28 w-28 rounded-lg border border-hairline object-cover" alt="" />
           }
-          <button mat-button type="button" (click)="toggleProduct(p)">
-            {{ p.isActive ? 'Archiver le produit' : 'Restaurer le produit' }}
+          <button
+            type="button"
+            class="icon-action"
+            (click)="toggleProduct(p)"
+            [attr.data-tip]="p.isActive ? 'Archiver le produit' : 'Restaurer le produit'"
+            [attr.aria-label]="p.isActive ? 'Archiver le produit' : 'Restaurer le produit'">
+            @if (p.isActive) {
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="4" rx="1" />
+                <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+                <path d="M10 12h4" />
+              </svg>
+            } @else {
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            }
           </button>
         </div>
       </div>
@@ -50,25 +108,80 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
             </div>
           }
 
-          <div class="flex flex-col gap-2">
+          <div class="flex min-w-0 flex-col gap-2">
             <p class="m-0 text-sm text-ink-muted">Choisissez un fichier ou prenez une photo depuis le téléphone.</p>
             @if (pendingFile(); as file) {
               <p class="m-0 text-[13px] text-ink-tertiary">{{ file.name }} · {{ formatSize(file.size) }}</p>
             }
-            <div class="flex flex-wrap items-center gap-2">
-              <button mat-stroked-button type="button" [disabled]="uploading()" (click)="fileInput.click()">
-                Choisir une image
+            <div class="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                class="icon-action"
+                [disabled]="uploading()"
+                (click)="fileInput.click()"
+                data-tip="Choisir une image"
+                aria-label="Choisir une image">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-4.5-4.5L7 21" />
+                </svg>
               </button>
-              <button mat-stroked-button type="button" [disabled]="uploading()" (click)="cameraInput.click()">
-                Prendre une photo
+              <button
+                type="button"
+                class="icon-action"
+                [disabled]="uploading()"
+                (click)="cameraInput.click()"
+                data-tip="Prendre une photo"
+                aria-label="Prendre une photo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
               </button>
               @if (pendingFile()) {
-                <button mat-flat-button class="login-cta" type="button" [disabled]="uploading()" (click)="upload()">
-                  {{ uploading() ? 'Envoi…' : 'Envoyer' }}
+                <button
+                  type="button"
+                  class="icon-action icon-action--primary"
+                  [disabled]="uploading()"
+                  (click)="upload()"
+                  [attr.data-tip]="uploading() ? 'Envoi…' : 'Envoyer l’image'"
+                  aria-label="Envoyer l'image">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 19V5" />
+                    <path d="m5 12 7-7 7 7" />
+                  </svg>
                 </button>
-                <button mat-button type="button" [disabled]="uploading()" (click)="cancelSelection()">Annuler</button>
+                <button
+                  type="button"
+                  class="icon-action"
+                  [disabled]="uploading()"
+                  (click)="cancelSelection()"
+                  data-tip="Annuler"
+                  aria-label="Annuler la sélection">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
               } @else if (p.imagePath) {
-                <button mat-button type="button" (click)="removeImage()">Retirer</button>
+                <button
+                  type="button"
+                  class="icon-action icon-action--danger"
+                  (click)="removeImage()"
+                  data-tip="Retirer l’image"
+                  aria-label="Retirer l'image">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                    <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                  </svg>
+                </button>
               }
             </div>
           </div>
@@ -79,71 +192,21 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
       </section>
 
       <section class="card mt-4 p-4">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-3">
           <h2 class="m-0 text-base text-ink">Variantes ({{ p.variants.length }})</h2>
-          <button class="login-cta px-3 py-1 text-sm" (click)="toggleCreate()">
-            {{ showVariant() ? 'Fermer' : 'Nouvelle variante' }}
+          <button
+            type="button"
+            class="icon-action icon-action--primary"
+            (click)="toggleCreate()"
+            aria-haspopup="dialog"
+            data-tip="Nouvelle variante"
+            aria-label="Nouvelle variante">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
           </button>
         </div>
-
-        @if (showVariant()) {
-          <form [formGroup]="variantForm" (ngSubmit)="createVariant()" class="mt-3 grid gap-3 sm:grid-cols-5">
-            <label class="grid gap-1 text-[13px] text-ink-muted">Couleur
-              <select formControlName="colorId" class="login-input">
-                <option value="">—</option>
-                @for (c of colors(); track c.id) {
-                  <option [value]="c.id">{{ c.name }}</option>
-                }
-              </select>
-            </label>
-            <label class="grid gap-1 text-[13px] text-ink-muted">Taille {{ p.sizeSystem === 'NONE' ? '(aucune)' : '' }}
-              <select formControlName="sizeId" class="login-input" [disabled]="p.sizeSystem === 'NONE'">
-                <option value="">—</option>
-                @for (s of sizes(); track s.id) {
-                  <option [value]="s.id">{{ s.label }}</option>
-                }
-              </select>
-            </label>
-            <label class="grid gap-1 text-[13px] text-ink-muted">Référence (unique, 1–80)
-              <input formControlName="reference" class="login-input" />
-            </label>
-            <label class="grid gap-1 text-[13px] text-ink-muted">Prix (≥ 0)
-              <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
-            </label>
-            <div class="flex items-end"><button type="submit" mat-flat-button class="login-cta" [disabled]="variantForm.invalid">Créer</button></div>
-          </form>
-        }
-
-        @if (editTarget(); as target) {
-          <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="mt-3 grid gap-3 rounded-lg border border-hairline bg-surface-2 p-3 sm:grid-cols-5">
-            <label class="grid gap-1 text-[13px] text-ink-muted">Couleur
-              <select formControlName="colorId" class="login-input">
-                <option value="">—</option>
-                @for (c of colors(); track c.id) {
-                  <option [value]="c.id">{{ c.name }}</option>
-                }
-              </select>
-            </label>
-            <label class="grid gap-1 text-[13px] text-ink-muted">Taille
-              <select formControlName="sizeId" class="login-input" [disabled]="p.sizeSystem === 'NONE'">
-                <option value="">—</option>
-                @for (s of sizes(); track s.id) {
-                  <option [value]="s.id">{{ s.label }}</option>
-                }
-              </select>
-            </label>
-            <label class="grid gap-1 text-[13px] text-ink-muted">Référence (unique, 1–80)
-              <input formControlName="reference" class="login-input" />
-            </label>
-            <label class="grid gap-1 text-[13px] text-ink-muted">Prix (≥ 0)
-              <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
-            </label>
-            <div class="flex items-end gap-2">
-              <button type="submit" mat-flat-button class="login-cta" [disabled]="editForm.invalid || saving()">Enregistrer</button>
-              <button type="button" mat-button (click)="editTarget.set(null)">Annuler</button>
-            </div>
-          </form>
-        }
 
         <div class="mt-3 overflow-x-auto">
           <table class="w-full text-sm">
@@ -151,33 +214,197 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
               <tr class="text-left text-[12px] text-ink-tertiary">
                 <th class="py-2 pr-3">Référence</th><th class="py-2 pr-3">Couleur</th><th class="py-2 pr-3">Taille</th>
                 <th class="py-2 pr-3">Prix</th><th class="py-2 pr-3">Stock</th><th class="py-2 pr-3">Statut</th>
-                <th class="py-2 pr-3">Actions</th>
+                <th class="w-32 py-2 pr-1 text-right"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               @for (v of p.variants; track v.id) {
-                <tr class="border-t border-hairline" [class.opacity-60]="!v.isActive">
-                  <td class="py-2 pr-3 font-mono-refs text-ink">{{ v.reference }}</td>
-                  <td class="py-2 pr-3">{{ v.color || '—' }}</td>
-                  <td class="py-2 pr-3">{{ v.size || '—' }}</td>
-                  <td class="py-2 pr-3">{{ v.price | appMoney }}</td>
-                  <td class="py-2 pr-3">{{ v.stockQuantity }}</td>
-                  <td class="py-2 pr-3"><span class="status-badge">{{ v.isActive ? 'Actif' : 'Archivé' }}</span></td>
-                  <td class="py-2 pr-3">
-                    <div class="flex flex-wrap gap-1">
-                      <button mat-button (click)="openEdit(v)">Modifier</button>
-                      <button mat-button (click)="toggleVariant(v)">{{ v.isActive ? 'Archiver' : 'Restaurer' }}</button>
-                      <button mat-button (click)="removeVariant(v)">Supprimer</button>
+                <tr class="variant-row border-t border-hairline" [class.opacity-60]="!v.isActive">
+                  <td class="c-ref py-2 pr-3">
+                    <span class="font-mono-refs text-ink">{{ v.reference }}</span>
+                    <div class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[12px] text-ink-tertiary sm:hidden">
+                      <span>{{ v.color || '—' }} / {{ v.size || '—' }}</span>
+                      <span>{{ v.price | appMoney }}</span>
+                      <span>Stock {{ v.stockQuantity }}</span>
+                    </div>
+                  </td>
+                  <td class="c-color py-2 pr-3">{{ v.color || '—' }}</td>
+                  <td class="c-size py-2 pr-3">{{ v.size || '—' }}</td>
+                  <td class="c-price py-2 pr-3">{{ v.price | appMoney }}</td>
+                  <td class="c-stock py-2 pr-3">{{ v.stockQuantity }}</td>
+                  <td class="c-status py-2 pr-3"><span class="status-badge">{{ v.isActive ? 'Actif' : 'Archivé' }}</span></td>
+                  <td class="c-actions py-2 pr-1 text-right">
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="icon-action"
+                        (click)="openEdit(v)"
+                        aria-haspopup="dialog"
+                        data-tip="Modifier"
+                        [attr.aria-label]="'Modifier la variante ' + v.reference">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-action"
+                        (click)="toggleVariant(v)"
+                        [attr.data-tip]="v.isActive ? 'Archiver' : 'Restaurer'"
+                        [attr.aria-label]="(v.isActive ? 'Archiver la variante ' : 'Restaurer la variante ') + v.reference">
+                        @if (v.isActive) {
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                               stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="4" rx="1" />
+                            <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+                            <path d="M10 12h4" />
+                          </svg>
+                        } @else {
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                               stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                            <path d="M3 3v5h5" />
+                          </svg>
+                        }
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-action icon-action--danger"
+                        (click)="removeVariant(v)"
+                        data-tip="Supprimer"
+                        [attr.aria-label]="'Supprimer la variante ' + v.reference">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                          <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" />
+                          <path d="M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
                     </div>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="7" class="py-6 text-center text-ink-tertiary">Aucune variante.</td></tr>
+                <tr class="empty-row"><td colspan="7" class="py-6 text-center text-ink-tertiary">Aucune variante.</td></tr>
               }
             </tbody>
           </table>
         </div>
       </section>
+
+      <!-- ── New variant dialog ────────────────────────────────────────── -->
+      @if (showVariant()) {
+        <dialog class="action-dialog" data-variant-create aria-label="Nouvelle variante" (close)="showVariant.set(false)" (click)="onDialogBackdrop($event)">
+          <div class="dialog-card">
+            <div class="dialog-head">
+              <div>
+                <h2 class="dialog-title">Nouvelle variante</h2>
+                <p class="dialog-sub">{{ p.name }} · {{ p.categoryName }} / {{ p.modelName }}</p>
+              </div>
+              <button type="button" class="icon-action dialog-close" (click)="showVariant.set(false)"
+                      aria-label="Fermer" data-tip="Fermer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <form [formGroup]="variantForm" (ngSubmit)="createVariant()" class="dialog-body">
+              <div class="field-row">
+                <label class="field">
+                  <span class="field-label">Couleur</span>
+                  <select formControlName="colorId" class="login-input">
+                    <option value="">—</option>
+                    @for (c of colors(); track c.id) {
+                      <option [value]="c.id">{{ c.name }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Taille {{ p.sizeSystem === 'NONE' ? '(aucune)' : '' }}</span>
+                  <select formControlName="sizeId" class="login-input">
+                    <option value="">—</option>
+                    @for (s of sizes(); track s.id) {
+                      <option [value]="s.id">{{ s.label }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span class="field-label">Référence <span class="field-opt">(unique)</span></span>
+                <input formControlName="reference" class="login-input" autofocus />
+              </label>
+              <label class="field">
+                <span class="field-label">Prix</span>
+                <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
+              </label>
+              <div class="dialog-actions">
+                <button type="button" class="btn-quiet" (click)="showVariant.set(false)">Annuler</button>
+                <button type="submit" class="btn-primary">Créer la variante</button>
+              </div>
+            </form>
+          </div>
+        </dialog>
+      }
+
+      <!-- ── Edit variant dialog ───────────────────────────────────────── -->
+      @if (editTarget(); as target) {
+        <dialog class="action-dialog" data-variant-edit aria-label="Modifier la variante" (close)="editTarget.set(null)" (click)="onDialogBackdrop($event)">
+          <div class="dialog-card">
+            <div class="dialog-head">
+              <div>
+                <h2 class="dialog-title">Modifier la variante</h2>
+                <p class="dialog-sub">{{ p.name }} · <span class="font-mono-refs">{{ target.reference }}</span></p>
+              </div>
+              <button type="button" class="icon-action dialog-close" (click)="editTarget.set(null)"
+                      aria-label="Fermer" data-tip="Fermer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="dialog-body">
+              <div class="field-row">
+                <label class="field">
+                  <span class="field-label">Couleur</span>
+                  <select formControlName="colorId" class="login-input">
+                    <option value="">—</option>
+                    @for (c of colors(); track c.id) {
+                      <option [value]="c.id">{{ c.name }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Taille</span>
+                  <select formControlName="sizeId" class="login-input">
+                    <option value="">—</option>
+                    @for (s of sizes(); track s.id) {
+                      <option [value]="s.id">{{ s.label }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span class="field-label">Référence <span class="field-opt">(unique)</span></span>
+                <input formControlName="reference" class="login-input" autofocus />
+              </label>
+              <label class="field">
+                <span class="field-label">Prix</span>
+                <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
+              </label>
+              <div class="dialog-actions">
+                <button type="button" class="btn-quiet" (click)="editTarget.set(null)">Annuler</button>
+                <button type="submit" class="btn-primary" [disabled]="saving()">
+                  {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </dialog>
+      }
     } @else {
       <p class="text-ink-subtle">Chargement…</p>
     }
@@ -190,6 +417,7 @@ export class ProductDetailPage {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly product = signal<ProductView | null>(null);
   readonly colors = signal<ColorView[]>([]);
@@ -223,10 +451,36 @@ export class ProductDetailPage {
     this.catalogApi.colors().subscribe({ next: (v) => this.colors.set(v) });
     // Object URLs for the preview must be released, or the blob leaks.
     this.destroyRef.onDestroy(() => this.revokePreview());
+
+    // Variant create/edit panels are native <dialog> elements: open them
+    // modally when rendered (Esc, focus trap and inert page come for free).
+    afterRenderEffect(() => {
+      this.showVariant();
+      this.editTarget();
+      const root = this.host.nativeElement;
+      for (const sel of ['dialog[data-variant-create]', 'dialog[data-variant-edit]']) {
+        const dialog = root.querySelector<HTMLDialogElement>(sel);
+        if (dialog && !dialog.open) dialog.showModal();
+      }
+    });
+
+    // Freeze the page behind an open dialog.
+    effect((onCleanup) => {
+      const open = this.showVariant() || this.editTarget() !== null;
+      if (typeof document === 'undefined') return;
+      document.body.classList.toggle('no-scroll', open);
+      onCleanup(() => document.body.classList.remove('no-scroll'));
+    });
   }
 
   ngOnInit(): void {
     this.refresh();
+  }
+
+  /** A click on the dialog backdrop (outside the card) closes the dialog. */
+  onDialogBackdrop(event: MouseEvent): void {
+    const dialog = event.currentTarget as HTMLDialogElement | null;
+    if (dialog && event.target === dialog) dialog.close();
   }
 
   private refresh(): void {

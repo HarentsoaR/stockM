@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
@@ -18,7 +18,7 @@ import { InventoryApi } from '../../core/services/inventory.api';
 import { CatalogDataApi, ProductsApi } from '../../core/services/products.api';
 import { ConfigStore } from '../../core/services/config.store';
 import { ToastService } from '../../core/services/toast.service';
-import { InventoryItemView } from '../../core/models/inventory';
+import { InventoryItemView, MovementView } from '../../core/models/inventory';
 import {
   CategoryView,
   ColorView,
@@ -28,10 +28,11 @@ import {
   SizeView,
 } from '../../core/models/catalog';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { StoreDatePipe } from '../../shared/pipes/store-date.pipe';
 import { Paginator } from '../../shared/pagination';
 import { AuthStore } from '../../core/services/auth.store';
 import { prefersReducedMotion, revealPanel } from '../../shared/motion';
-import { movementDirectionLabel, movementTypeLabel } from '../../shared/labels';
+import { movementTypeLabel } from '../../shared/labels';
 
 /** One product with every loaded variant — the catalogue is grouped. */
 interface ProductGroup {
@@ -50,7 +51,7 @@ interface ProductGroup {
  * Combined catalogue + stock manager (tab « Catalogue » of the Products &
  * stock page). One row per product, its variants nested underneath, so the
  * whole lifecycle — create the product, add a variant, set the initial
- * quantity, then entry / adjustment / history — happens in one place.
+ * quantity, then stock entry / history — happens in one place.
  *
  * The former « Produits » tab is gone; product creation now ships with its
  * first variant and optional initial stock in a single pass.
@@ -58,81 +59,116 @@ interface ProductGroup {
 @Component({
   selector: 'app-inventory-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatSelectModule, MoneyPipe, Paginator],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatSelectModule, MoneyPipe, StoreDatePipe, Paginator],
   styles: `
     tbody tr { transition: background 0.15s ease; }
     .group-row { background: var(--color-surface-2); }
     .group-row td { padding-top: 10px; padding-bottom: 10px; }
     .variant-row:hover { background: var(--color-surface-2); }
 
-    /* Variant disclosure: a small chevron at the right end of the row.
-       Right-pointing when closed, rotates down when the actions open. */
-    .row-toggle {
-      display: inline-grid;
-      place-items: center;
-      width: 30px;
-      height: 30px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--color-ink-tertiary);
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-    .row-toggle:hover { background: var(--color-surface-3); color: var(--color-ink); }
-    .row-toggle:focus-visible {
-      outline: 2px solid var(--color-primary);
-      outline-offset: 1px;
-    }
-    .row-toggle svg { transition: transform 0.18s cubic-bezier(0.22, 0.9, 0.24, 1); }
-    .row-toggle[aria-expanded='true'] { color: var(--color-primary); }
-    .row-toggle[aria-expanded='true'] svg { transform: rotate(90deg); }
+    /* Row actions are icon-first: the label lives in the tooltip, so the
+       table stays scannable. .icon-action and .row-actions are the shared
+       global vocabulary (same controls as the product sheet). */
+    .c-actions { white-space: nowrap; }
 
-    /* Actions live in the variant row's last cell (same row): they sit in a
-       quiet wrapped strip, so the row grows by two short lines, not five. */
-    .variant-actions {
+    /* ── Stock dialog form ───────────────────────────────────────────── */
+    .stock-preview {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 0 2px;
-      padding: 3px;
+      gap: 12px;
+      padding: 12px 14px;
       border-radius: 10px;
       background: var(--color-surface-2);
       border: 1px solid var(--color-hairline);
-      animation: variant-actions-in 0.16s cubic-bezier(0.22, 0.9, 0.24, 1) both;
     }
-    .variant-actions .mat-mdc-button {
-      --mdc-text-button-container-height: 32px;
-      --mat-text-button-container-height: 32px;
-      height: 32px;
-      padding: 0 8px;
-      font-size: 12.5px;
-      white-space: nowrap;
-      /* Secondary actions: neutral labels, accent only on hover/focus. */
-      color: var(--color-ink-muted);
-    }
-    .variant-actions .mat-mdc-button:hover,
-    .variant-actions .mat-mdc-button:focus-visible {
+    .preview-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .preview-cell--after { margin-left: auto; text-align: right; }
+    .preview-label { font-size: 11.5px; font-weight: 600; color: var(--color-ink-tertiary); }
+    .preview-value {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.15;
       color: var(--color-ink);
-      background: var(--color-surface-3);
+      font-variant-numeric: tabular-nums;
     }
-    /* Product rows have no chevron: reserve its width so the prices of the
-       header row and the variant rows share one right edge. */
-    .price-ghost { display: inline-block; width: 30px; }
-    .variant-row--open td { vertical-align: top; }
-    @keyframes variant-actions-in {
-      from { opacity: 0; transform: translateY(-3px); }
-      to { opacity: 1; transform: translateY(0); }
+    .preview-cell--after .preview-value { color: var(--color-primary); }
+    .preview-arrow { flex: none; color: var(--color-ink-tertiary); }
+
+    /* Quantity stepper — the input is the center of a −/+ control, not a
+       field floating alone. */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      border: 1px solid var(--color-hairline-strong);
+      border-radius: var(--radius-btn);
+      background: var(--color-surface-input);
+      overflow: hidden;
     }
+    .stepper-btn {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--color-ink-muted);
+      font-family: var(--font-text);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.14s ease-out, color 0.14s ease-out;
+    }
+    .stepper-btn:hover:not(:disabled) { background: var(--color-surface-2); color: var(--color-ink); }
+    .stepper-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .stepper-input {
+      width: 76px;
+      height: 44px;
+      border: 0;
+      border-left: 1px solid var(--color-hairline);
+      border-right: 1px solid var(--color-hairline);
+      background: transparent;
+      color: var(--color-ink);
+      text-align: center;
+      font-family: var(--font-text);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    .stepper-input::-webkit-outer-spin-button,
+    .stepper-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .stepper-input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--color-primary); }
+
+    /* ── History dialog rows ─────────────────────────────────────────── */
+    .movement-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; }
+    .movement-row { padding: 10px 0; border-bottom: 1px solid var(--color-hairline); }
+    .movement-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+    .movement-main { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .movement-type { font-size: 13px; font-weight: 600; color: var(--color-ink); }
+    .movement-qty { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .movement-qty--in { color: var(--color-success); }
+    .movement-qty--out { color: var(--color-danger); }
+    .movement-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 10px;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--color-ink-tertiary);
+    }
+    .movement-reason { margin: 3px 0 0; font-size: 12px; color: var(--color-ink-subtle); }
     @media (prefers-reduced-motion: reduce) {
-      .row-toggle svg, .variant-actions { transition: none; animation: none; }
+      .stepper-btn { transition: none; }
     }
 
     /* ── Tablets & phones: the table reflows into compact product cards ────
        No horizontal scrolling. Every row is its own grid with identical
        track widths, so stock badges and prices line up from the product
-       header down to its variants. The action cell spans the full width and
-       grows the row in place — same markup as desktop, no duplicate row. */
+       header down to its variants. Variant actions take their own line
+       beneath the variant, always visible — no disclosure to hunt for. */
     @media (max-width: 1023px) {
       table, tbody { display: block; }
       thead { display: none; }
@@ -156,27 +192,15 @@ interface ProductGroup {
       .variant-row .c-name { grid-column: 2; grid-row: 1; }
       .variant-row .c-stock { grid-column: 3; grid-row: 1; justify-self: end; }
       .variant-row .c-price { grid-column: 4; grid-row: 1; justify-self: end; }
-      .variant-row .c-actions { grid-column: 1 / -1; grid-row: 2; }
-
-      .c-price .row-toggle { width: 26px; height: 26px; border-radius: 7px; }
-      .c-price .row-toggle svg { width: 13px; height: 13px; }
-
-      /* Revealed actions: a calm two-column keypad under the variant. */
-      .variant-actions {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-width: 360px;
-        margin-top: 6px;
-        padding: 3px;
-        animation: none;
+      .variant-row .c-actions {
+        grid-column: 2 / -1;
+        grid-row: 2;
+        justify-self: end;
+        padding-top: 3px;
       }
-      .variant-actions .mat-mdc-button { padding: 0 8px; justify-content: flex-start; }
-      .variant-actions .action-archive { grid-column: 1 / -1; }
 
-      /* Inline forms (add variant / edit variant) keep normal block flow. */
-      tbody tr.form-row { display: block; padding: 0; }
-      tbody tr.form-row > td { display: block; }
-      .price-ghost { display: none; }
+      .row-actions { gap: 4px; }
+      .row-actions .icon-action { width: 38px; height: 38px; border-radius: 10px; }
     }
 
     .group-title { font-weight: 700; color: var(--color-ink); text-decoration: none; }
@@ -191,10 +215,11 @@ interface ProductGroup {
       color: var(--color-ink);
     }
 
-    /* ── Phone sheets ─────────────────────────────────────────────────────
-       On desktop the create form and the stock panels stay inline cards.
-       On phones they become bottom sheets so they never push the list away
-       and a tap on a row opens the form right where the thumb already is. */
+    /* ── Phone sheet for the inline create form ──────────────────────────
+       On phones the product creation panel becomes a bottom sheet so it
+       never pushes the list away. Action panels use native <dialog>
+       (global .action-dialog): centered modal on desktop, bottom sheet
+       on phones. */
     .sheet-close {
       display: grid;
       place-items: center;
@@ -242,7 +267,7 @@ interface ProductGroup {
   template: `
     <!-- Create: product + image + first variant + initial stock, one pass -->
     @if (showCreate()) {
-      <div class="sheet-overlay" (click)="onSheetBackdrop($event, 'create')">
+      <div class="sheet-overlay" (click)="onSheetBackdrop($event)">
       <section data-create class="card sheet-panel mb-4 scroll-mt-24 p-4">
         <div class="flex items-start justify-between gap-3">
           <div>
@@ -352,7 +377,17 @@ interface ProductGroup {
           Un produit par bloc, ses variantes et leur stock juste en dessous.
         </p>
         <button type="button" class="login-cta px-4 py-2 text-sm" (click)="toggleCreate()">
-          {{ showCreate() ? 'Fermer' : 'Nouveau produit' }}
+          @if (showCreate()) {
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+            Fermer
+          } @else {
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Nouveau produit
+          }
         </button>
       </div>
 
@@ -396,13 +431,8 @@ interface ProductGroup {
               <th class="py-2 pr-3">Produit / référence</th>
               <th class="py-2 pr-3">Couleur / taille</th>
               <th class="py-2 pr-3">Stock</th>
-              <th class="w-40 py-2 pr-3 text-right">
-                <div class="flex items-center justify-end gap-2">
-                  <span>Prix</span>
-                  <span class="price-ghost" aria-hidden="true"></span>
-                </div>
-              </th>
-              <th class="w-[280px] py-2 pl-1"><span class="sr-only">Actions</span></th>
+              <th class="w-40 py-2 pr-3 text-right">Prix</th>
+              <th class="w-[168px] py-2 pl-1"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -428,78 +458,42 @@ interface ProductGroup {
                   <span class="status-badge">{{ group.totalStock }}</span>
                 </td>
                 <td class="c-price whitespace-nowrap py-2 pr-3 text-right text-ink-muted">
-                  <div class="flex items-center justify-end gap-2">
-                    <span>
-                      @if (group.minPrice === group.maxPrice) {
-                        {{ group.minPrice | appMoney }}
-                      } @else {
-                        {{ group.minPrice | appMoney }} – {{ group.maxPrice | appMoney }}
-                      }
-                    </span>
-                    <span class="price-ghost" aria-hidden="true"></span>
-                  </div>
+                  @if (group.minPrice === group.maxPrice) {
+                    {{ group.minPrice | appMoney }}
+                  } @else {
+                    {{ group.minPrice | appMoney }} – {{ group.maxPrice | appMoney }}
+                  }
                 </td>
                 <td class="c-actions py-2 pl-1 text-right">
-                  @if (canWrite()) {
-                    <span class="lg:hidden">
-                      <button type="button" class="row-toggle" (click)="openAdd(group)"
-                              [attr.aria-label]="'Ajouter une variante à ' + group.productName"
-                              [attr.aria-expanded]="addTarget() === group.productId">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <div class="row-actions">
+                    <a class="icon-action" [routerLink]="['/products', group.productId]"
+                       data-tip="Voir la fiche"
+                       [attr.aria-label]="'Voir la fiche de ' + group.productName">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </a>
+                    @if (canWrite()) {
+                      <button type="button" class="icon-action" (click)="openAdd(group)"
+                              data-tip="Ajouter une variante"
+                              aria-haspopup="dialog"
+                              [attr.aria-label]="'Ajouter une variante à ' + group.productName">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                           <path d="M12 5v14M5 12h14" />
                         </svg>
                       </button>
-                    </span>
-                    <span class="hidden whitespace-nowrap lg:inline">
-                      <button mat-button (click)="openAdd(group)">
-                        {{ addTarget() === group.productId ? 'Fermer' : 'Ajouter une variante' }}
-                      </button>
-                    </span>
-                  }
+                    }
+                  </div>
                 </td>
               </tr>
 
-              <!-- Add-variant form for this product -->
-              @if (addTarget() === group.productId) {
-                <tr class="form-row" data-add-variant>
-                  <td colspan="6" class="pb-3 pt-1">
-                    <form [formGroup]="addForm" (ngSubmit)="submitAdd(group)" class="grid gap-3 rounded-lg border border-hairline bg-surface-2 p-3 sm:grid-cols-3 xl:grid-cols-6">
-                      <label class="grid gap-1 text-[13px] text-ink-muted">Couleur
-                        <select formControlName="colorId" class="login-input">
-                          <option value="">—</option>
-                          @for (c of colors(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
-                        </select>
-                      </label>
-                      <label class="grid gap-1 text-[13px] text-ink-muted">Taille {{ addSizeHint() }}
-                        <select formControlName="sizeId" class="login-input">
-                          <option value="">—</option>
-                          @for (s of addSizes(); track s.id) { <option [value]="s.id">{{ s.label }}</option> }
-                        </select>
-                      </label>
-                      <label class="grid gap-1 text-[13px] text-ink-muted">Référence *
-                        <input formControlName="reference" class="login-input" />
-                      </label>
-                      <label class="grid gap-1 text-[13px] text-ink-muted">Prix *
-                        <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
-                      </label>
-                      <label class="grid gap-1 text-[13px] text-ink-muted">Stock initial
-                        <input formControlName="quantity" type="number" min="0" class="login-input" placeholder="0" />
-                      </label>
-                      <div class="flex items-end gap-1">
-                        <button type="submit" mat-flat-button class="login-cta" [disabled]="savingVariant()">Créer</button>
-                        <button type="button" mat-button (click)="addTarget.set(null)">Annuler</button>
-                      </div>
-                    </form>
-                  </td>
-                </tr>
-              }
-
-              <!-- Variants -->
+              <!-- Variants: actions are always visible as icon buttons so
+                   nothing is hidden behind a disclosure. -->
               @for (item of group.variants; track item.variantId) {
-                <tr class="variant-row border-t border-hairline"
-                    [class.opacity-60]="!item.isActive"
-                    [class.variant-row--open]="expandedVariant() === item.variantId">
+                <tr class="variant-row border-t border-hairline" [class.opacity-60]="!item.isActive">
                   <td class="c-img py-2 pl-1 pr-2"></td>
                   <td class="c-name py-2 pr-2 sm:pr-3">
                     <span class="font-mono-refs">{{ item.reference }}</span>
@@ -520,79 +514,63 @@ interface ProductGroup {
                       {{ item.stockQuantity }}
                     </span>
                   </td>
-                  <!-- Price cell also carries the disclosure chevron. -->
-                  <td class="c-price whitespace-nowrap py-2 pr-3">
-                    <div class="flex items-center justify-end gap-2">
-                      <span class="text-ink-muted">{{ item.price | appMoney }}</span>
-                      <button
-                        type="button"
-                        class="row-toggle"
-                        [attr.aria-expanded]="expandedVariant() === item.variantId"
-                        [attr.aria-controls]="'variant-actions-' + item.variantId"
-                        [attr.aria-label]="'Actions de la variante ' + item.reference"
-                        (click)="toggleVariantActions(item)">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="m9 18 6-6-6-6" />
+                  <td class="c-price whitespace-nowrap py-2 pr-3 text-right text-ink-muted">
+                    {{ item.price | appMoney }}
+                  </td>
+                  <td class="c-actions py-2 pl-1 text-right">
+                    <div class="row-actions">
+                      @if (canWrite()) {
+                        <button type="button" class="icon-action" (click)="openStockIn(item)"
+                                data-tip="Entrée de stock" aria-haspopup="dialog"
+                                [attr.aria-label]="'Entrée de stock pour ' + item.reference">
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 5v14M5 12h14" />
+                          </svg>
+                        </button>
+                        <button type="button" class="icon-action" (click)="openEdit(item)"
+                                data-tip="Modifier" aria-haspopup="dialog"
+                                [attr.aria-label]="'Modifier la variante ' + item.reference">
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                               stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                          </svg>
+                        </button>
+                      }
+                      <button type="button" class="icon-action" (click)="openHistory(item)"
+                              data-tip="Historique" aria-haspopup="dialog"
+                              [attr.aria-label]="'Historique de ' + item.reference">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                          <path d="M3 3v5h5" />
+                          <path d="M12 7v5l3 2" />
                         </svg>
                       </button>
+                      @if (canWrite()) {
+                        <button type="button" class="icon-action" (click)="toggleVariant(item)"
+                                [attr.data-tip]="item.isActive ? 'Archiver' : 'Restaurer'"
+                                [attr.aria-label]="(item.isActive ? 'Archiver la variante ' : 'Restaurer la variante ') + item.reference">
+                          @if (item.isActive) {
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <rect x="3" y="4" width="18" height="4" rx="1" />
+                              <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+                              <path d="M10 12h4" />
+                            </svg>
+                          } @else {
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                              <path d="M3 3v5h5" />
+                            </svg>
+                          }
+                        </button>
+                      }
                     </div>
                   </td>
-                  <!-- Same-row action cell: the row grows downwards when open. -->
-                  <td class="c-actions py-2 pl-1 align-top" [id]="'variant-actions-' + item.variantId">
-                    @if (expandedVariant() === item.variantId) {
-                      <div class="variant-actions">
-                        @if (canWrite()) {
-                          <button mat-button (click)="openStockIn(item)">Entrée de stock</button>
-                          <button mat-button (click)="openAdjust(item)">Ajustement</button>
-                          <button mat-button (click)="openEdit(item)">Modifier</button>
-                        }
-                        <button mat-button (click)="openHistory(item)">Historique</button>
-                        @if (canWrite()) {
-                          <button mat-button class="action-archive" (click)="toggleVariant(item)">
-                            {{ item.isActive ? 'Archiver' : 'Restaurer' }}
-                          </button>
-                        }
-                      </div>
-                    }
-                  </td>
                 </tr>
-
-                @if (editTarget()?.variantId === item.variantId) {
-                  <tr class="form-row" data-edit-variant>
-                    <td colspan="6" class="pb-3 pt-1">
-                      <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="grid gap-3 rounded-lg border border-hairline bg-surface-2 p-3 sm:grid-cols-3 xl:grid-cols-6">
-                        <label class="grid gap-1 text-[13px] text-ink-muted">Couleur
-                          <select formControlName="colorId" class="login-input">
-                            <option value="">—</option>
-                            @for (c of colors(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
-                          </select>
-                        </label>
-                        <label class="grid gap-1 text-[13px] text-ink-muted">Taille {{ editSizeHint() }}
-                          <select formControlName="sizeId" class="login-input">
-                            <option value="">—</option>
-                            @for (s of editSizes(); track s.id) { <option [value]="s.id">{{ s.label }}</option> }
-                          </select>
-                        </label>
-                        <label class="grid gap-1 text-[13px] text-ink-muted">Référence *
-                          <input formControlName="reference" class="login-input" />
-                        </label>
-                        <label class="grid gap-1 text-[13px] text-ink-muted">Prix *
-                          <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
-                        </label>
-                        <div class="flex items-end gap-1">
-                          <button type="submit" mat-flat-button class="login-cta" [disabled]="savingVariant()">Enregistrer</button>
-                          <button type="button" mat-button (click)="editTarget.set(null)">Annuler</button>
-                        </div>
-                        <div class="flex items-end">
-                          <button type="button" mat-button (click)="toggleVariant(item)">
-                            {{ item.isActive ? 'Archiver' : 'Restaurer' }}
-                          </button>
-                        </div>
-                      </form>
-                    </td>
-                  </tr>
-                }
               }
             } @empty {
               <tr><td colspan="6" class="py-8 text-center text-ink-tertiary">Aucun article.</td></tr>
@@ -606,90 +584,252 @@ interface ProductGroup {
         (goPage)="goToPage($event)" />
     </section>
 
+    <!-- ── Add variant dialog ──────────────────────────────────────────── -->
+    @if (addTarget(); as group) {
+      <dialog class="action-dialog" data-add-variant aria-label="Nouvelle variante" (close)="addTarget.set(null)" (click)="onDialogBackdrop($event)">
+        <div class="dialog-card">
+          <div class="dialog-head">
+            <div>
+              <h2 class="dialog-title">Nouvelle variante</h2>
+              <p class="dialog-sub">{{ group.productName }} · {{ group.categoryName }} / {{ group.modelName }}</p>
+            </div>
+            <button type="button" class="icon-action dialog-close" (click)="addTarget.set(null)"
+                    aria-label="Fermer" data-tip="Fermer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <form [formGroup]="addForm" (ngSubmit)="submitAdd(group)" class="dialog-body">
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">Couleur</span>
+                <select formControlName="colorId" class="login-input">
+                  <option value="">—</option>
+                  @for (c of colors(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">Taille {{ addSizeHint() }}</span>
+                <select formControlName="sizeId" class="login-input">
+                  <option value="">—</option>
+                  @for (s of addSizes(); track s.id) { <option [value]="s.id">{{ s.label }}</option> }
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span class="field-label">Référence <span class="field-opt">(unique)</span></span>
+              <input formControlName="reference" class="login-input" autofocus />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">Prix</span>
+                <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
+              </label>
+              <label class="field">
+                <span class="field-label">Stock initial <span class="field-opt">(optionnel)</span></span>
+                <input formControlName="quantity" type="number" min="0" step="1" class="login-input" placeholder="0" />
+              </label>
+            </div>
+            <div class="dialog-actions">
+              <button type="button" class="btn-quiet" (click)="addTarget.set(null)">Annuler</button>
+              <button type="submit" class="btn-primary" [disabled]="savingVariant()">
+                {{ savingVariant() ? 'Création…' : 'Ajouter la variante' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+    }
+
+    <!-- ── Edit variant dialog ─────────────────────────────────────────── -->
+    @if (editTarget(); as target) {
+      <dialog class="action-dialog" data-edit-variant aria-label="Modifier la variante" (close)="editTarget.set(null)" (click)="onDialogBackdrop($event)">
+        <div class="dialog-card">
+          <div class="dialog-head">
+            <div>
+              <h2 class="dialog-title">Modifier la variante</h2>
+              <p class="dialog-sub">{{ editProduct()?.name || target.productName }} · <span class="font-mono-refs">{{ target.reference }}</span></p>
+            </div>
+            <button type="button" class="icon-action dialog-close" (click)="editTarget.set(null)"
+                    aria-label="Fermer" data-tip="Fermer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="dialog-body">
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">Couleur</span>
+                <select formControlName="colorId" class="login-input">
+                  <option value="">—</option>
+                  @for (c of colors(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">Taille {{ editSizeHint() }}</span>
+                <select formControlName="sizeId" class="login-input">
+                  <option value="">—</option>
+                  @for (s of editSizes(); track s.id) { <option [value]="s.id">{{ s.label }}</option> }
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span class="field-label">Référence <span class="field-opt">(unique)</span></span>
+              <input formControlName="reference" class="login-input" autofocus />
+            </label>
+            <label class="field">
+              <span class="field-label">Prix</span>
+              <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
+            </label>
+            <div class="dialog-actions">
+              <button type="button" class="btn-quiet" (click)="editTarget.set(null)">Annuler</button>
+              <button type="submit" class="btn-primary" [disabled]="savingVariant()">
+                {{ savingVariant() ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+    }
+
+    <!-- ── Stock entry dialog ──────────────────────────────────────────── -->
     @if (stockInTarget(); as target) {
-      <div class="sheet-overlay" (click)="onSheetBackdrop($event, 'stockin')">
-      <section data-stockin class="card sheet-panel mt-4 p-4 border-l-4" style="border-left-color: var(--color-success);">
-        <h2 class="m-0 text-base text-ink">Entrée de stock — {{ target.productName }} ({{ target.reference }})</h2>
-        <p class="mt-1 mb-0 text-[13px] text-ink-subtle">
-          Marchandise qui rentre (achat fournisseur, entrée initiale). Stock après :
-          <strong class="text-ink">{{ stockInPreview()?.from }} → {{ stockInPreview()?.to }}</strong>
-        </p>
-        <form [formGroup]="stockInForm" (ngSubmit)="submitStockIn()" class="mt-3 grid gap-3 sm:grid-cols-4">
-          <label class="grid gap-1 text-[13px] text-ink-muted">Quantité (1–100000)
-            <input formControlName="quantity" type="number" min="1" class="login-input" />
-          </label>
-          <label class="grid gap-1 text-[13px] text-ink-muted">Type
-            <mat-select formControlName="movementType" panelClass="dark-panel">
-              <mat-option value="PURCHASE_ENTRY">Achat fournisseur</mat-option>
-              <mat-option value="INITIAL_ENTRY">Entrée initiale</mat-option>
-            </mat-select>
-          </label>
-          <label class="grid gap-1 text-[13px] text-ink-muted">Source (optionnel)
-            <input formControlName="source" class="login-input" placeholder="Fournisseur…" />
-          </label>
-          <label class="grid gap-1 text-[13px] text-ink-muted">Note (optionnel)
-            <input formControlName="note" class="login-input" />
-          </label>
-          <div class="flex gap-2 sm:col-span-4">
-            <button type="submit" mat-flat-button class="login-cta" [disabled]="stockInForm.invalid">Confirmer l'entrée</button>
-            <button type="button" mat-button (click)="stockInTarget.set(null)">Annuler</button>
+      <dialog class="action-dialog" data-stockin aria-label="Entrée de stock" (close)="stockInTarget.set(null)" (click)="onDialogBackdrop($event)">
+        <div class="dialog-card">
+          <div class="dialog-head">
+            <div>
+              <h2 class="dialog-title">Entrée de stock</h2>
+              <p class="dialog-sub">
+                {{ target.productName }} · <span class="font-mono-refs">{{ target.reference }}</span> ·
+                {{ target.colorName || '—' }} / {{ target.sizeLabel || '—' }}
+              </p>
+            </div>
+            <button type="button" class="icon-action dialog-close" (click)="stockInTarget.set(null)"
+                    aria-label="Fermer" data-tip="Fermer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
           </div>
-        </form>
-      </section>
-      </div>
+          <form [formGroup]="stockInForm" (ngSubmit)="submitStockIn()" class="dialog-body">
+            <div class="stock-preview">
+              <div class="preview-cell">
+                <span class="preview-label">Stock actuel</span>
+                <span class="preview-value">{{ target.stockQuantity }}</span>
+              </div>
+              <span class="preview-arrow" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </span>
+              <div class="preview-cell preview-cell--after">
+                <span class="preview-label">Après entrée</span>
+                <span class="preview-value">{{ stockInPreview()?.to }}</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Type d'entrée</span>
+              <div class="seg" role="group" aria-label="Type d'entrée">
+                <button type="button" class="seg-btn"
+                        [class.seg-btn--active]="stockInForm.controls.movementType.value === 'PURCHASE_ENTRY'"
+                        [attr.aria-pressed]="stockInForm.controls.movementType.value === 'PURCHASE_ENTRY'"
+                        (click)="setStockInType('PURCHASE_ENTRY')">Achat fournisseur</button>
+                <button type="button" class="seg-btn"
+                        [class.seg-btn--active]="stockInForm.controls.movementType.value === 'INITIAL_ENTRY'"
+                        [attr.aria-pressed]="stockInForm.controls.movementType.value === 'INITIAL_ENTRY'"
+                        (click)="setStockInType('INITIAL_ENTRY')">Entrée initiale</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <span class="field-label">Quantité</span>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" (click)="stepQuantity(-1)"
+                          [disabled]="stockInForm.controls.quantity.value <= 1"
+                          aria-label="Diminuer la quantité">−</button>
+                  <input formControlName="quantity" type="number" min="1" max="100000" step="1"
+                         inputmode="numeric" class="stepper-input" autofocus
+                         aria-label="Quantité reçue" />
+                  <button type="button" class="stepper-btn" (click)="stepQuantity(1)"
+                          [disabled]="stockInForm.controls.quantity.value >= 100000"
+                          aria-label="Augmenter la quantité">+</button>
+                </div>
+              </div>
+              <label class="field">
+                <span class="field-label">Source <span class="field-opt">(optionnel)</span></span>
+                <input formControlName="source" class="login-input" placeholder="Fournisseur…" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="field-label">Note <span class="field-opt">(optionnel)</span></span>
+              <input formControlName="note" class="login-input" placeholder="Ex. bon de livraison n° …" />
+            </label>
+
+            <div class="dialog-actions">
+              <button type="button" class="btn-quiet" (click)="stockInTarget.set(null)">Annuler</button>
+              <button type="submit" class="btn-primary" [disabled]="stockInForm.invalid">Confirmer l'entrée</button>
+            </div>
+          </form>
+        </div>
+      </dialog>
     }
 
-    @if (adjustTarget(); as target) {
-      <div class="sheet-overlay" (click)="onSheetBackdrop($event, 'adjust')">
-      <section data-adjust class="card sheet-panel mt-4 p-4">
-        <h2 class="m-0 text-base text-ink">Ajustement de stock — {{ target.productName }} ({{ target.reference }})</h2>
-        <p class="mt-1 mb-0 text-[13px] text-ink-subtle">
-          Les ventes en caisse déduisent déjà le stock automatiquement ; utilisez un ajustement
-          pour corriger une erreur (inventaire, casse, retour). Le motif est enregistré dans le journal.
-        </p>
-        <p class="mt-1 mb-0 text-[13px] text-ink-subtle">
-          Stock après ajustement :
-          <strong class="text-ink">{{ adjustPreview()?.from }} → {{ adjustPreview()?.to }}</strong>
-        </p>
-        <form [formGroup]="adjustForm" (ngSubmit)="submitAdjust()" class="mt-3 grid gap-3 sm:grid-cols-3">
-          <label class="grid gap-1 text-[13px] text-ink-muted">Sens
-            <mat-select formControlName="movementType" panelClass="dark-panel">
-              <mat-option value="MANUAL_INCREASE">Ajouter (+)</mat-option>
-              <mat-option value="MANUAL_DECREASE">Retirer (−)</mat-option>
-            </mat-select>
-          </label>
-          <label class="grid gap-1 text-[13px] text-ink-muted">Quantité (1–100000)
-            <input formControlName="quantity" type="number" min="1" class="login-input" />
-          </label>
-          <label class="grid gap-1 text-[13px] text-ink-muted">Motif * (obligatoire)
-            <input formControlName="reason" class="login-input" placeholder="Ex. erreur d'inventaire…" />
-          </label>
-          <div class="flex gap-2 sm:col-span-3">
-            <button type="submit" mat-flat-button class="login-cta" [disabled]="adjustForm.invalid">Confirmer</button>
-            <button type="button" mat-button (click)="adjustTarget.set(null)">Annuler</button>
-          </div>
-        </form>
-      </section>
-      </div>
-    }
-
+    <!-- ── Stock history dialog ────────────────────────────────────────── -->
     @if (historyTarget(); as target) {
-      <div class="sheet-overlay" (click)="onSheetBackdrop($event, 'history')">
-      <section data-history class="card sheet-panel mt-4 p-4">
-        <h2 class="m-0 text-base text-ink">Historique — {{ target.reference }}</h2>
-        <ul class="mt-2 divide-y divide-[var(--color-hairline)] text-sm">
-          @for (m of movements(); track m.id) {
-            <li class="py-2 flex flex-wrap gap-2 justify-between">
-              <span>{{ typeLabel(m.movementType) }} · {{ directionLabel(m.direction) }} {{ m.quantity }} → {{ m.resultingQuantity }}</span>
-              <span class="text-ink-tertiary text-[12px]">{{ m.createdBy }} · {{ m.reason || '—' }} · {{ m.createdAt }}</span>
-            </li>
-          } @empty {
-            <li class="py-4 text-center text-ink-tertiary">Aucun mouvement.</li>
+      <dialog class="action-dialog" data-history aria-label="Historique du stock" (close)="historyTarget.set(null)" (click)="onDialogBackdrop($event)">
+        <div class="dialog-card">
+          <div class="dialog-head">
+            <div>
+              <h2 class="dialog-title">Historique du stock</h2>
+              <p class="dialog-sub">
+                {{ target.productName }} · <span class="font-mono-refs">{{ target.reference }}</span>
+              </p>
+            </div>
+            <button type="button" class="icon-action dialog-close" (click)="historyTarget.set(null)"
+                    aria-label="Fermer" data-tip="Fermer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          @if (historyLoading()) {
+            <p class="dialog-empty">Chargement…</p>
+          } @else {
+            <ul class="movement-list">
+              @for (m of movements(); track m.id) {
+                <li class="movement-row">
+                  <div class="movement-main">
+                    <span class="movement-type">{{ typeLabel(m.movementType) }}</span>
+                    <span class="movement-qty"
+                          [class.movement-qty--in]="m.direction === 'IN'"
+                          [class.movement-qty--out]="m.direction === 'OUT'">
+                      {{ m.direction === 'IN' ? '+' : '−' }}{{ m.quantity }}
+                    </span>
+                  </div>
+                  <div class="movement-meta">
+                    <span>Stock après : <strong class="text-ink">{{ m.resultingQuantity }}</strong></span>
+                    <span>{{ m.createdAt | appDate }}</span>
+                    @if (m.createdBy) { <span>{{ m.createdBy }}</span> }
+                  </div>
+                  @if (m.reason) { <p class="movement-reason">{{ m.reason }}</p> }
+                </li>
+              } @empty {
+                <li class="dialog-empty">Aucun mouvement.</li>
+              }
+            </ul>
           }
-        </ul>
-        <button mat-button class="mt-2" (click)="historyTarget.set(null)">Fermer</button>
-      </section>
-      </div>
+        </div>
+      </dialog>
     }
   `,
 })
@@ -712,9 +852,9 @@ export class InventoryTable {
   readonly colors = signal<ColorView[]>([]);
   readonly allSizes = signal<SizeView[]>([]);
   readonly stockInTarget = signal<InventoryItemView | null>(null);
-  readonly adjustTarget = signal<InventoryItemView | null>(null);
   readonly historyTarget = signal<InventoryItemView | null>(null);
-  readonly movements = signal<{ id: string; movementType: string; direction: string; quantity: number; resultingQuantity: number; reason: string; createdBy: string; createdAt: string }[]>([]);
+  readonly movements = signal<MovementView[]>([]);
+  readonly historyLoading = signal(false);
 
   /* ── Creation (product + first variant + initial stock) ─────────────── */
   readonly showCreate = signal(false);
@@ -724,13 +864,11 @@ export class InventoryTable {
   readonly createPreview = signal<string | null>(null);
 
   /* ── Add / edit variant ─────────────────────────────────────────────── */
-  readonly addTarget = signal<string | null>(null);
+  readonly addTarget = signal<ProductGroup | null>(null);
   readonly addProduct = signal<ProductView | null>(null);
   readonly editTarget = signal<InventoryItemView | null>(null);
   readonly editProduct = signal<ProductView | null>(null);
   readonly savingVariant = signal(false);
-  /** Variant whose action bar is open (one at a time, like an accordion). */
-  readonly expandedVariant = signal<string | null>(null);
 
   readonly filterForm = this.fb.nonNullable.group({
     search: [''],
@@ -773,36 +911,20 @@ export class InventoryTable {
   });
 
   readonly stockInForm = this.fb.nonNullable.group({
-    quantity: [1, []],
+    quantity: [1, [Validators.required, Validators.min(1), Validators.max(100000)]],
     movementType: ['PURCHASE_ENTRY' as 'PURCHASE_ENTRY' | 'INITIAL_ENTRY'],
     source: [''],
     note: [''],
   });
 
-  readonly adjustForm = this.fb.nonNullable.group({
-    movementType: ['MANUAL_INCREASE' as 'MANUAL_INCREASE' | 'MANUAL_DECREASE'],
-    quantity: [1, []],
-    reason: ['', []],
-  });
-
-  /** Live form values as signals → drives the resulting-stock previews. */
+  /** Live form values as signals → drives the resulting-stock preview. */
   private readonly stockInValue = toSignal(this.stockInForm.valueChanges, { initialValue: this.stockInForm.getRawValue() });
-  private readonly adjustValue = toSignal(this.adjustForm.valueChanges, { initialValue: this.adjustForm.getRawValue() });
 
   readonly stockInPreview = computed(() => {
     const t = this.stockInTarget();
     if (!t) return null;
-    const q = Math.max(0, Number(this.stockInValue().quantity) || 0);
+    const q = Math.min(100000, Math.max(0, Math.floor(Number(this.stockInValue().quantity) || 0)));
     return { from: t.stockQuantity, to: t.stockQuantity + q };
-  });
-
-  readonly adjustPreview = computed(() => {
-    const t = this.adjustTarget();
-    if (!t) return null;
-    const v = this.adjustValue();
-    const q = Math.max(0, Number(v.quantity) || 0);
-    const delta = v.movementType === 'MANUAL_DECREASE' ? -q : q;
-    return { from: t.stockQuantity, to: Math.max(0, t.stockQuantity + delta) };
   });
 
   readonly canWrite = computed(() => this.auth.hasAnyRole('ADMIN', 'MANAGER'));
@@ -851,9 +973,6 @@ export class InventoryTable {
   typeLabel(type: string): string {
     return movementTypeLabel(type);
   }
-  directionLabel(direction: string): string {
-    return movementDirectionLabel(direction);
-  }
 
   /** Badge colors match the configurable threshold (GET /config, no secret). */
   readonly lowStockThreshold = computed(() => this.config.current()?.lowStockThreshold ?? 3);
@@ -868,38 +987,23 @@ export class InventoryTable {
     this.catalogApi.sizes('SHOE').subscribe({ next: (v) => this.allSizes.update((arr) => [...arr, ...v]) });
     this.reload();
 
-    // On phones the create form and stock panels are fixed bottom sheets,
-    // already in view: skip scroll-into-view (CSS runs the entrance).
     const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
 
-    // Action panels: when one opens, reveal it (GSAP) and bring it into view.
-    afterRenderEffect((onCleanup) => {
-      const target = this.stockInTarget();
-      if (!target) return;
-      onCleanup(() => {});
-      const el = this.host.nativeElement.querySelector<HTMLElement>('[data-stockin]');
-      if (isPhone()) return;
-      revealPanel(el);
-      el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+    // Action panels are native <dialog> elements: open them modally as soon
+    // as the template renders (showModal gives focus trap, Esc and inert page).
+    afterRenderEffect(() => {
+      this.addTarget();
+      this.editTarget();
+      this.stockInTarget();
+      this.historyTarget();
+      const root = this.host.nativeElement;
+      for (const sel of ['dialog[data-add-variant]', 'dialog[data-edit-variant]', 'dialog[data-stockin]', 'dialog[data-history]']) {
+        const dialog = root.querySelector<HTMLDialogElement>(sel);
+        if (dialog && !dialog.open) dialog.showModal();
+      }
     });
-    afterRenderEffect((onCleanup) => {
-      const target = this.adjustTarget();
-      if (!target) return;
-      onCleanup(() => {});
-      const el = this.host.nativeElement.querySelector<HTMLElement>('[data-adjust]');
-      if (isPhone()) return;
-      revealPanel(el);
-      el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
-    });
-    afterRenderEffect((onCleanup) => {
-      const target = this.historyTarget();
-      if (!target) return;
-      onCleanup(() => {});
-      const el = this.host.nativeElement.querySelector<HTMLElement>('[data-history]');
-      if (isPhone()) return;
-      revealPanel(el);
-      el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
-    });
+
+    // The inline create panel still reveals and scrolls into view on desktop.
     afterRenderEffect((onCleanup) => {
       if (!this.showCreate()) return;
       onCleanup(() => {});
@@ -909,26 +1013,30 @@ export class InventoryTable {
       el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     });
 
-    // Phones: a sheet owns the screen — freeze the page behind it.
+    // Freeze the page behind any dialog, and behind the phone create sheet.
     effect((onCleanup) => {
-      const open =
-        this.showCreate() ||
+      const dialogOpen =
+        this.addTarget() !== null ||
+        this.editTarget() !== null ||
         this.stockInTarget() !== null ||
-        this.adjustTarget() !== null ||
         this.historyTarget() !== null;
+      const sheetOpen = this.showCreate() && isPhone();
       if (typeof document === 'undefined') return;
-      document.body.classList.toggle('no-scroll', open && isPhone());
+      document.body.classList.toggle('no-scroll', dialogOpen || sheetOpen);
       onCleanup(() => document.body.classList.remove('no-scroll'));
     });
   }
 
   /** Tap on the dimmed area closes the phone sheet. */
-  onSheetBackdrop(event: MouseEvent, sheet: 'create' | 'stockin' | 'adjust' | 'history'): void {
+  onSheetBackdrop(event: MouseEvent): void {
     if (event.target !== event.currentTarget) return;
-    if (sheet === 'create') this.cancelCreate();
-    else if (sheet === 'stockin') this.stockInTarget.set(null);
-    else if (sheet === 'adjust') this.adjustTarget.set(null);
-    else this.historyTarget.set(null);
+    this.cancelCreate();
+  }
+
+  /** A click on the dialog backdrop (outside the card) closes the dialog. */
+  onDialogBackdrop(event: MouseEvent): void {
+    const dialog = event.currentTarget as HTMLDialogElement | null;
+    if (dialog && event.target === dialog) dialog.close();
   }
 
   private sizesFor(product: ProductView | null): SizeView[] {
@@ -1111,15 +1219,12 @@ export class InventoryTable {
   /* ── Add / edit variant ─────────────────────────────────────────────── */
 
   async openAdd(group: ProductGroup): Promise<void> {
-    if (this.addTarget() === group.productId) {
-      this.addTarget.set(null);
-      return;
-    }
     this.editTarget.set(null);
-    this.addTarget.set(group.productId);
+    this.addTarget.set(group);
     this.addProduct.set(null);
     this.addForm.reset({ colorId: '', sizeId: '', reference: '', price: 0, quantity: 0 });
-    this.addProduct.set(await this.loadProduct(group.productId));
+    const product = await this.loadProduct(group.productId);
+    if (this.addTarget()?.productId === group.productId) this.addProduct.set(product);
   }
 
   async submitAdd(group: ProductGroup): Promise<void> {
@@ -1159,12 +1264,7 @@ export class InventoryTable {
   }
 
   async openEdit(item: InventoryItemView): Promise<void> {
-    if (this.editTarget()?.variantId === item.variantId) {
-      this.editTarget.set(null);
-      return;
-    }
     this.addTarget.set(null);
-    this.expandedVariant.set(null);
     const product = await this.loadProduct(item.productId);
     this.editProduct.set(product);
     const sizes = this.sizesFor(product);
@@ -1215,20 +1315,10 @@ export class InventoryTable {
       next: () => {
         this.toast.success(item.isActive ? 'Variante archivée' : 'Variante restaurée');
         this.editTarget.set(null);
-        this.expandedVariant.set(null);
         this.reload();
       },
       error: () => {},
     });
-  }
-
-  /* ── Disclosure of a variant's actions ──────────────────────────────── */
-
-  /** Accordion: opening one variant closes the previous one. */
-  toggleVariantActions(item: InventoryItemView): void {
-    this.expandedVariant.update((current) =>
-      current === item.variantId ? null : item.variantId,
-    );
   }
 
   private validateImage(file: File): boolean {
@@ -1250,9 +1340,20 @@ export class InventoryTable {
   /* ── Stock panels ───────────────────────────────────────────────────── */
 
   openStockIn(item: InventoryItemView): void {
-    this.expandedVariant.set(null);
     this.stockInTarget.set(item);
     this.stockInForm.reset({ quantity: 1, movementType: 'PURCHASE_ENTRY', source: '', note: '' });
+  }
+
+  setStockInType(type: 'PURCHASE_ENTRY' | 'INITIAL_ENTRY'): void {
+    this.stockInForm.controls.movementType.setValue(type);
+  }
+
+  /** Stepper buttons nudge the quantity inside the API bounds (1–100000). */
+  stepQuantity(delta: number): void {
+    const ctrl = this.stockInForm.controls.quantity;
+    const next = Math.min(100000, Math.max(1, Math.floor(Number(ctrl.value) || 0) + delta));
+    ctrl.setValue(next);
+    ctrl.markAsDirty();
   }
 
   submitStockIn(): void {
@@ -1263,8 +1364,8 @@ export class InventoryTable {
       variantId: target.variantId,
       movementType: v.movementType,
       quantity: Number(v.quantity),
-      source: v.source || null,
-      note: v.note || null,
+      source: v.source.trim() || null,
+      note: v.note.trim() || null,
     }).subscribe({
       next: () => {
         this.toast.success('Entrée de stock enregistrée');
@@ -1275,37 +1376,16 @@ export class InventoryTable {
     });
   }
 
-  openAdjust(item: InventoryItemView): void {
-    this.expandedVariant.set(null);
-    this.adjustTarget.set(item);
-    this.adjustForm.reset({ movementType: 'MANUAL_INCREASE', quantity: 1, reason: '' });
-  }
-
-  submitAdjust(): void {
-    const target = this.adjustTarget();
-    if (!target || this.adjustForm.invalid) return;
-    const v = this.adjustForm.getRawValue();
-    this.api.adjust({
-      variantId: target.variantId,
-      movementType: v.movementType,
-      quantity: Number(v.quantity),
-      reason: v.reason.trim(),
-    }).subscribe({
-      next: () => {
-        this.toast.success('Ajustement enregistré');
-        this.adjustTarget.set(null);
-        this.reload();
-      },
-      error: (e) => this.toast.error(e?.message ?? 'Échec'),
-    });
-  }
-
   openHistory(item: InventoryItemView): void {
-    this.expandedVariant.set(null);
     this.historyTarget.set(item);
+    this.movements.set([]);
+    this.historyLoading.set(true);
     this.api.movementsForVariant(item.variantId, { page: 0, size: 20 }).subscribe({
-      next: (res) => this.movements.set(res.items),
-      error: () => {},
+      next: (res) => {
+        this.movements.set(res.items);
+        this.historyLoading.set(false);
+      },
+      error: () => this.historyLoading.set(false),
     });
   }
 }

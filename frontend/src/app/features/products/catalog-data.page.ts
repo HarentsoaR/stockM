@@ -22,7 +22,24 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
               <span>{{ c.name }} <span class="text-ink-tertiary">({{ c.code }}, {{ systemLabel(c.sizeSystem) }})</span></span>
               <span class="flex items-center gap-2">
                 <span class="status-badge">{{ c.isActive ? 'Actif' : 'Archivé' }}</span>
-                <button mat-button (click)="toggleCategory(c)">{{ c.isActive ? 'Archiver' : 'Restaurer' }}</button>
+                <button type="button" class="icon-action" (click)="toggleCategory(c)"
+                        [attr.data-tip]="c.isActive ? 'Archiver' : 'Restaurer'"
+                        [attr.aria-label]="(c.isActive ? 'Archiver la catégorie ' : 'Restaurer la catégorie ') + c.name">
+                  @if (c.isActive) {
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="4" rx="1" />
+                      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+                      <path d="M10 12h4" />
+                    </svg>
+                  } @else {
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                      <path d="M3 3v5h5" />
+                    </svg>
+                  }
+                </button>
               </span>
             </li>
           } @empty {
@@ -66,7 +83,24 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
                 <span>{{ m.name }}</span>
                 <span class="flex items-center gap-2">
                   <span class="status-badge">{{ m.isActive ? 'Actif' : 'Archivé' }}</span>
-                  <button mat-button (click)="toggleModel(m)">{{ m.isActive ? 'Archiver' : 'Restaurer' }}</button>
+                  <button type="button" class="icon-action" (click)="toggleModel(m)"
+                          [attr.data-tip]="m.isActive ? 'Archiver' : 'Restaurer'"
+                          [attr.aria-label]="(m.isActive ? 'Archiver le modèle ' : 'Restaurer le modèle ') + m.name">
+                    @if (m.isActive) {
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="4" rx="1" />
+                        <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+                        <path d="M10 12h4" />
+                      </svg>
+                    } @else {
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                        <path d="M3 3v5h5" />
+                      </svg>
+                    }
+                  </button>
                 </span>
               </li>
             } @empty {

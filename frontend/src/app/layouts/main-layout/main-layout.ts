@@ -87,17 +87,26 @@ const NAV_GROUPS: NavGroup[] = [
   styles: `
     :host { display: block; min-height: 100vh; }
 
-    /* Top navigation — quiet ink, pill hover, brand-tinted active state. */
-    .top-nav { align-items: center; gap: 2px; }
+    /* Top navigation — the catalogue tab language: quiet labels, ink on
+       hover, and a 2px brand underline marking the current section. The
+       underline sits on the header hairline, so the bar reads as one
+       continuous rule instead of a row of pills. */
+    .top-nav {
+      align-self: stretch;
+      align-items: stretch;
+      gap: 2px;
+    }
     .top-nav a,
     .top-nav .nav-trigger {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 14px;
+      height: 100%;
+      padding: 0 14px;
       border: 0;
+      border-bottom: 2px solid transparent;
       background: transparent;
-      border-radius: var(--radius-pill);
+      border-radius: 0;
       color: var(--color-ink-muted);
       font-family: var(--font-text);
       font-size: 13px;
@@ -106,27 +115,21 @@ const NAV_GROUPS: NavGroup[] = [
       text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
-      transition: background-color 0.15s ease-out, color 0.15s ease-out,
-        transform 0.15s ease-out;
+      transition: color 0.15s ease-out, border-color 0.15s ease-out;
     }
     .top-nav a:hover,
-    .top-nav .nav-trigger:hover {
-      background: var(--color-surface-2);
-      color: var(--color-ink);
-    }
-    .top-nav a:active,
-    .top-nav .nav-trigger:active { transform: scale(0.97); }
+    .top-nav .nav-trigger:hover { color: var(--color-ink); }
     .top-nav a.active,
     .top-nav .is-group-active {
-      background: var(--color-primary-soft);
       color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
       font-weight: 700;
     }
     .top-nav .chevron {
       transition: transform 0.15s ease-out;
       opacity: 0.75;
     }
-    .top-nav .is-group-active .chevron { transform: rotate(180deg); }
+    .top-nav .nav-trigger[aria-expanded='true'] .chevron { transform: rotate(180deg); }
 
     /* Drawer — mobile/tablet only. CSS parks it off-canvas and hides it;
        GSAP owns the slide (never a stylesheet transform, which GSAP would
