@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
 import { SalesApi } from '../../core/services/sales.api';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthStore } from '../../core/services/auth.store';
@@ -14,7 +13,7 @@ import { paymentMethodLabel } from '../../shared/labels';
 @Component({
   selector: 'app-sale-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MoneyPipe, StoreDatePipe],
+  imports: [ReactiveFormsModule, RouterLink, MoneyPipe, StoreDatePipe],
   template: `
     <a routerLink="/history" class="text-sm text-ink-subtle no-underline hover:text-ink">← Historique</a>
 
@@ -27,11 +26,26 @@ import { paymentMethodLabel } from '../../shared/labels';
             <span class="status-badge" [class.status-badge--success]="s.status === 'COMPLETED'" [class.status-badge--danger]="s.status !== 'COMPLETED'">{{ s.status === 'COMPLETED' ? 'Terminée' : 'Annulée' }}</span>
           </p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex items-start gap-1.5">
           @if (canCancel() && s.status === 'COMPLETED') {
-            <button type="button" mat-button class="text-danger" (click)="cancel()">Annuler la vente</button>
+            <button type="button" class="icon-action icon-action--danger" (click)="cancel()"
+                    data-tip="Annuler la vente" aria-label="Annuler la vente">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="m15 9-6 6M9 9l6 6" />
+              </svg>
+            </button>
           }
-          <button type="button" mat-flat-button class="login-cta" (click)="openReceipt()">Télécharger le reçu A6</button>
+          <button type="button" class="icon-action icon-action--framed" (click)="openReceipt()"
+                  data-tip="Télécharger le reçu A6" aria-label="Télécharger le reçu A6">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+          </button>
         </div>
       </div>
 

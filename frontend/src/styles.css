@@ -1153,6 +1153,9 @@ form.grid > .btn-primary {
   opacity: 0.45;
   cursor: not-allowed;
 }
+.icon-action--danger {
+  color: var(--color-danger);
+}
 .icon-action--danger:hover {
   background: color-mix(in srgb, var(--color-danger) 10%, transparent);
   color: var(--color-danger);
@@ -1164,6 +1167,18 @@ form.grid > .btn-primary {
   background: var(--color-primary-soft);
   color: var(--color-primary);
 }
+/* Framed icon action — outlined square for standalone page-level or form
+   actions where a borderless glyph would float on the card surface. */
+.icon-action--framed {
+  border-color: var(--color-hairline-strong);
+  background: var(--color-surface-1);
+  color: var(--color-primary);
+}
+.icon-action--framed:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
 
 /* A right-aligned strip of row-level icon actions. */
 .row-actions {
@@ -1171,6 +1186,125 @@ form.grid > .btn-primary {
   align-items: center;
   justify-content: flex-end;
   gap: 2px;
+}
+.row-actions .icon-action {
+  color: var(--color-ink-muted);
+}
+.row-actions .icon-action--danger {
+  color: var(--color-danger);
+}
+
+/* Labeled creation action — a compact outlined pill for dense lists and
+   cards where a bare « + » would be ambiguous. */
+.text-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-1);
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-brand);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease-out,
+    background-color 0.15s ease-out,
+    color 0.15s ease-out,
+    transform 0.14s ease-out;
+}
+.text-action:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+.text-action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.text-action:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-primary-focus) 55%, transparent);
+  outline-offset: 1px;
+}
+.text-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.text-action svg {
+  flex: none;
+}
+
+/* « Plus » overflow menu — low-frequency row actions sit behind a 3-dot
+   trigger on touch widths and open upward as a compact popover. */
+.more-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 172px;
+  padding: 4px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-1);
+  box-shadow: var(--shadow-card-raised);
+  animation: more-menu-in 0.14s cubic-bezier(0.22, 0.9, 0.24, 1) both;
+}
+.more-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-brand);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.13s ease-out;
+}
+.more-item:hover {
+  background: var(--color-surface-2);
+}
+.more-item:active {
+  background: var(--color-surface-3);
+}
+.more-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-primary-focus) 55%, transparent);
+  outline-offset: -2px;
+}
+.more-item svg {
+  flex: none;
+  color: var(--color-ink-tertiary);
+}
+.more-item:hover svg {
+  color: var(--color-primary);
+}
+@keyframes more-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .icon-action[data-tip]::after {
@@ -1208,6 +1342,14 @@ form.grid > .btn-primary {
     display: none;
   }
 }
+/* The « Plus » menu trigger only exists below 1024px: on hover-capable
+   pointers (narrow desktop window, tablet with mouse) its label still
+   shows; touch keeps the aria-label only. */
+@media (max-width: 1023px) and (hover: hover) {
+  .icon-action.more-btn[data-tip]::after {
+    display: block;
+  }
+}
 /* Inside a clipped dialog card the close tip opens downward, inside the
    card, instead of being cut off above its top edge. */
 .dialog-close[data-tip]::after {
@@ -1217,11 +1359,18 @@ form.grid > .btn-primary {
 @media (prefers-reduced-motion: reduce) {
   .icon-action,
   .icon-action[data-tip]::after,
+  .text-action,
+  .more-item,
+  .more-menu,
   .seg-btn {
     transition: none;
   }
-  .icon-action:active {
+  .icon-action:active,
+  .text-action:active {
     transform: none;
+  }
+  .more-menu {
+    animation: none;
   }
 }
 
@@ -1326,6 +1475,38 @@ form.grid > .btn-primary {
   font-size: 13px;
   color: var(--color-ink-tertiary);
 }
+.field-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-ink-tertiary);
+}
+.field-error {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-danger);
+}
+
+/* Password-style input with an inline reveal toggle. */
+.input-affix {
+  position: relative;
+  display: flex;
+}
+.input-affix .login-input {
+  padding-right: 44px;
+}
+.input-affix > .icon-action {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+}
+.input-affix > .icon-action:active {
+  transform: translateY(-50%) scale(0.94);
+}
 
 .btn-quiet {
   display: inline-flex;
@@ -1365,6 +1546,13 @@ form.grid > .btn-primary {
   border-radius: 10px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-hairline);
+}
+.seg--fill {
+  display: flex;
+  width: 100%;
+}
+.seg--fill .seg-btn {
+  flex: 1 1 0;
 }
 .seg-btn {
   border: 0;

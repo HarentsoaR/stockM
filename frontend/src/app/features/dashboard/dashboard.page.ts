@@ -129,18 +129,8 @@ type Metric = 'revenue' | 'sales';
       color: var(--color-ink);
       font-size: 13px;
     }
-    .dash-alert svg { color: var(--color-danger); flex: none; }
-    .link-btn {
-      border: 0;
-      background: transparent;
-      padding: 0;
-      color: var(--color-primary);
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
+    .dash-alert > svg { color: var(--color-danger); flex: none; }
+    .dash-alert .icon-action { margin-left: auto; width: 32px; height: 32px; flex: none; }
 
     /* ── KPI cards ──────────────────────────────────────────────────── */
     .kpi-grid {
@@ -616,7 +606,14 @@ type Metric = 'revenue' | 'sales';
           <path d="M12 9v4M12 17h.01" />
         </svg>
         <span>Certaines données n'ont pas pu être chargées.</span>
-        <button type="button" class="link-btn" (click)="refresh()">Réessayer</button>
+        <button type="button" class="icon-action icon-action--danger" (click)="refresh()"
+                data-tip="Réessayer" aria-label="Réessayer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
       </div>
     }
 

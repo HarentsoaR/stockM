@@ -60,6 +60,10 @@ interface ProductGroup {
   selector: 'app-inventory-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatSelectModule, MoneyPipe, StoreDatePipe, Paginator],
+  host: {
+    '(document:click)': 'onDocumentClick()',
+    '(document:keydown.escape)': 'closeMore()',
+  },
   styles: `
     tbody tr { transition: background 0.15s ease; }
     .group-row { background: var(--color-surface-2); }
@@ -165,39 +169,56 @@ interface ProductGroup {
     }
 
     /* ── Tablets & phones: the table reflows into compact product cards ────
-       No horizontal scrolling. Every row is its own grid with identical
-       track widths, so stock badges and prices line up from the product
-       header down to its variants. Variant actions take their own line
-       beneath the variant, always visible — no disclosure to hunt for. */
+       No horizontal scrolling. The product header keeps a readable framed
+       thumbnail (contained, never cropped) and puts its creation action on
+       a second line; variant rows show reference + stock/price, then the
+       compact action strip. */
     @media (max-width: 1023px) {
       table, tbody { display: block; }
       thead { display: none; }
       tbody tr {
         display: grid;
-        grid-template-columns: 30px minmax(0, 1fr) 40px 100px;
-        column-gap: 6px;
         align-items: center;
         padding: 9px 0;
       }
-      tbody tr > td { display: block; padding: 0; }
+      tbody tr > td { display: block; padding: 0; min-width: 0; }
 
-      .group-row .c-img { grid-column: 1; grid-row: 1; }
-      .group-row .c-img img, .group-row .c-img > span { width: 30px; height: 30px; }
+      tbody tr.group-row {
+        grid-template-columns: 48px minmax(0, 1fr) auto;
+        column-gap: 12px;
+        row-gap: 8px;
+        padding: 12px 0 10px;
+      }
+      .group-row .c-img {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        align-self: start;
+        padding-top: 2px;
+      }
+      .group-row .c-img img,
+      .group-row .c-img > span {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+      }
+      .group-row .c-img img { padding: 2px; }
       .group-row .c-name { grid-column: 2; grid-row: 1; }
       .group-row .c-stock { grid-column: 3; grid-row: 1; justify-self: end; }
-      .group-row .c-actions { grid-column: 4; grid-row: 1; justify-self: end; }
+      .group-row .c-actions { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
       .group-row .c-color, .group-row .c-price { display: none; }
+      .group-row .text-action { min-height: 34px; padding: 6px 12px; }
 
-      .variant-row .c-img, .variant-row .c-color { display: none; }
-      .variant-row .c-name { grid-column: 2; grid-row: 1; }
-      .variant-row .c-stock { grid-column: 3; grid-row: 1; justify-self: end; }
-      .variant-row .c-price { grid-column: 4; grid-row: 1; justify-self: end; }
-      .variant-row .c-actions {
-        grid-column: 2 / -1;
-        grid-row: 2;
-        justify-self: end;
-        padding-top: 3px;
+      tbody tr.variant-row {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        column-gap: 10px;
+        row-gap: 2px;
+        padding: 9px 0 7px;
       }
+      .variant-row .c-img, .variant-row .c-color { display: none; }
+      .variant-row .c-name { grid-column: 1; grid-row: 1; }
+      .variant-row .c-stock { grid-column: 2; grid-row: 1; justify-self: end; }
+      .variant-row .c-price { grid-column: 3; grid-row: 1; justify-self: end; }
+      .variant-row .c-actions { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
 
       .row-actions { gap: 4px; }
       .row-actions .icon-action { width: 38px; height: 38px; border-radius: 10px; }
@@ -317,10 +338,27 @@ interface ProductGroup {
                   Image
                 </div>
               }
-              <div class="flex flex-wrap gap-2">
-                <button mat-stroked-button type="button" (click)="createFile.click()">Choisir une image</button>
+              <div class="flex flex-wrap items-center gap-1">
+                <button type="button" class="icon-action icon-action--framed" (click)="createFile.click()"
+                        data-tip="Choisir une image" aria-label="Choisir une image">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="9" cy="9" r="2" />
+                    <path d="m21 15-4.5-4.5L7 21" />
+                  </svg>
+                </button>
                 @if (createImage()) {
-                  <button mat-button type="button" (click)="clearCreateImage()">Retirer</button>
+                  <button type="button" class="icon-action icon-action--danger" (click)="clearCreateImage()"
+                          data-tip="Retirer l’image" aria-label="Retirer l'image">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18" />
+                      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                      <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" />
+                      <path d="M10 11v6M14 11v6" />
+                    </svg>
+                  </button>
                 }
               </div>
               <span class="text-[12px] text-ink-tertiary">JPG, PNG ou WebP — 5 Mo max</span>
@@ -437,13 +475,14 @@ interface ProductGroup {
           </thead>
           <tbody>
             @for (group of groups(); track group.productId) {
-              <!-- Product header -->
+              <!-- Product header — the product name links to its sheet. -->
               <tr class="group-row border-t border-hairline">
                 <td class="c-img py-2 pl-1 pr-2">
                   @if (group.imagePath) {
-                    <img [src]="productsApi.imageUrl(group.productId, group.imagePath)" class="h-11 w-11 rounded-lg object-cover" alt="" />
+                    <img [src]="productsApi.imageUrl(group.productId, group.imagePath)"
+                         class="h-11 w-11 rounded-lg border border-hairline bg-surface-2 object-contain" alt="" />
                   } @else {
-                    <span class="grid h-11 w-11 place-items-center rounded-lg border border-dashed border-hairline-strong text-[10px] text-ink-tertiary">—</span>
+                    <span class="grid h-11 w-11 place-items-center rounded-lg border border-dashed border-hairline-strong bg-surface-2 text-[10px] text-ink-tertiary">—</span>
                   }
                 </td>
                 <td class="c-name py-2 pr-2 sm:pr-3">
@@ -466,32 +505,24 @@ interface ProductGroup {
                 </td>
                 <td class="c-actions py-2 pl-1 text-right">
                   <div class="row-actions">
-                    <a class="icon-action" [routerLink]="['/products', group.productId]"
-                       data-tip="Voir la fiche"
-                       [attr.aria-label]="'Voir la fiche de ' + group.productName">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    </a>
                     @if (canWrite()) {
-                      <button type="button" class="icon-action" (click)="openAdd(group)"
-                              data-tip="Ajouter une variante"
+                      <button type="button" class="text-action" (click)="openAdd(group)"
                               aria-haspopup="dialog"
                               [attr.aria-label]="'Ajouter une variante à ' + group.productName">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                           <path d="M12 5v14M5 12h14" />
                         </svg>
+                        Ajouter une variante
                       </button>
                     }
                   </div>
                 </td>
               </tr>
 
-              <!-- Variants: actions are always visible as icon buttons so
-                   nothing is hidden behind a disclosure. -->
+              <!-- Variants: direct icon actions; on tablet/phone widths the
+                   two low-frequency ones (Historique, Archiver/Restaurer)
+                   fold behind a « Plus » menu. -->
               @for (item of group.variants; track item.variantId) {
                 <tr class="variant-row border-t border-hairline" [class.opacity-60]="!item.isActive">
                   <td class="c-img py-2 pl-1 pr-2"></td>
@@ -524,8 +555,10 @@ interface ProductGroup {
                                 data-tip="Entrée de stock" aria-haspopup="dialog"
                                 [attr.aria-label]="'Entrée de stock pour ' + item.reference">
                           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 5v14M5 12h14" />
+                               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3v12" />
+                            <path d="m7 10 5 5 5-5" />
+                            <path d="M5 21h14" />
                           </svg>
                         </button>
                         <button type="button" class="icon-action" (click)="openEdit(item)"
@@ -537,35 +570,99 @@ interface ProductGroup {
                             <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                           </svg>
                         </button>
-                      }
-                      <button type="button" class="icon-action" (click)="openHistory(item)"
-                              data-tip="Historique" aria-haspopup="dialog"
-                              [attr.aria-label]="'Historique de ' + item.reference">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                          <path d="M3 3v5h5" />
-                          <path d="M12 7v5l3 2" />
-                        </svg>
-                      </button>
-                      @if (canWrite()) {
-                        <button type="button" class="icon-action" (click)="toggleVariant(item)"
-                                [attr.data-tip]="item.isActive ? 'Archiver' : 'Restaurer'"
-                                [attr.aria-label]="(item.isActive ? 'Archiver la variante ' : 'Restaurer la variante ') + item.reference">
-                          @if (item.isActive) {
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <rect x="3" y="4" width="18" height="4" rx="1" />
-                              <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
-                              <path d="M10 12h4" />
-                            </svg>
-                          } @else {
+
+                        <!-- Desktop: history + archive stay direct. -->
+                        <span class="hidden items-center gap-0.5 lg:inline-flex">
+                          <button type="button" class="icon-action" (click)="openHistory(item)"
+                                  data-tip="Historique" aria-haspopup="dialog"
+                                  [attr.aria-label]="'Historique de ' + item.reference">
                             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                               <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
                               <path d="M3 3v5h5" />
+                              <path d="M12 7v5l3 2" />
                             </svg>
+                          </button>
+                          <button type="button" class="icon-action" (click)="toggleVariant(item)"
+                                  [attr.data-tip]="item.isActive ? 'Archiver' : 'Restaurer'"
+                                  [attr.aria-label]="(item.isActive ? 'Archiver la variante ' : 'Restaurer la variante ') + item.reference">
+                            @if (item.isActive) {
+                              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="4" rx="1" />
+                                <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+                                <path d="M10 12h4" />
+                              </svg>
+                            } @else {
+                              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                <path d="M3 3v5h5" />
+                              </svg>
+                            }
+                          </button>
+                        </span>
+
+                        <!-- Phones & tablets: history + archive/restore fold
+                             into a 3-dot « Plus » menu so Entrée de stock and
+                             Modifier stay one tap away. -->
+                        <span class="relative inline-block lg:hidden">
+                          <button type="button" class="icon-action more-btn"
+                                  (click)="toggleMore(item.variantId, $event)"
+                                  data-tip="Plus d'actions" aria-haspopup="menu"
+                                  [attr.aria-expanded]="moreFor() === item.variantId"
+                                  [attr.aria-label]="'Plus d’actions pour ' + item.reference">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <circle cx="5" cy="12" r="1.8" />
+                              <circle cx="12" cy="12" r="1.8" />
+                              <circle cx="19" cy="12" r="1.8" />
+                            </svg>
+                          </button>
+                          @if (moreFor() === item.variantId) {
+                            <div class="more-menu" role="menu"
+                                 [attr.aria-label]="'Actions pour ' + item.reference"
+                                 (click)="$event.stopPropagation()">
+                              <button type="button" role="menuitem" class="more-item"
+                                      (click)="openHistory(item)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                     stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                  <path d="M3 3v5h5" />
+                                  <path d="M12 7v5l3 2" />
+                                </svg>
+                                <span>Historique</span>
+                              </button>
+                              <button type="button" role="menuitem" class="more-item"
+                                      (click)="toggleVariant(item)">
+                                @if (item.isActive) {
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="4" rx="1" />
+                                    <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+                                    <path d="M10 12h4" />
+                                  </svg>
+                                } @else {
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                    <path d="M3 3v5h5" />
+                                  </svg>
+                                }
+                                <span>{{ item.isActive ? 'Archiver' : 'Restaurer' }}</span>
+                              </button>
+                            </div>
                           }
+                        </span>
+                      } @else {
+                        <button type="button" class="icon-action" (click)="openHistory(item)"
+                                data-tip="Historique" aria-haspopup="dialog"
+                                [attr.aria-label]="'Historique de ' + item.reference">
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                               stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                            <path d="M3 3v5h5" />
+                            <path d="M12 7v5l3 2" />
+                          </svg>
                         </button>
                       }
                     </div>
@@ -855,6 +952,8 @@ export class InventoryTable {
   readonly historyTarget = signal<InventoryItemView | null>(null);
   readonly movements = signal<MovementView[]>([]);
   readonly historyLoading = signal(false);
+  /** Variant whose « Plus » overflow menu is open (phones & tablets). */
+  readonly moreFor = signal<string | null>(null);
 
   /* ── Creation (product + first variant + initial stock) ─────────────── */
   readonly showCreate = signal(false);
@@ -1031,6 +1130,20 @@ export class InventoryTable {
   onSheetBackdrop(event: MouseEvent): void {
     if (event.target !== event.currentTarget) return;
     this.cancelCreate();
+  }
+
+  /** Toggle the « Plus » overflow menu of one variant row. */
+  toggleMore(variantId: string, event: Event): void {
+    event.stopPropagation();
+    this.moreFor.update((current) => (current === variantId ? null : variantId));
+  }
+
+  onDocumentClick(): void {
+    if (this.moreFor() !== null) this.moreFor.set(null);
+  }
+
+  closeMore(): void {
+    if (this.moreFor() !== null) this.moreFor.set(null);
   }
 
   /** A click on the dialog backdrop (outside the card) closes the dialog. */
@@ -1219,6 +1332,7 @@ export class InventoryTable {
   /* ── Add / edit variant ─────────────────────────────────────────────── */
 
   async openAdd(group: ProductGroup): Promise<void> {
+    this.moreFor.set(null);
     this.editTarget.set(null);
     this.addTarget.set(group);
     this.addProduct.set(null);
@@ -1264,6 +1378,7 @@ export class InventoryTable {
   }
 
   async openEdit(item: InventoryItemView): Promise<void> {
+    this.moreFor.set(null);
     this.addTarget.set(null);
     const product = await this.loadProduct(item.productId);
     this.editProduct.set(product);
@@ -1311,6 +1426,7 @@ export class InventoryTable {
   }
 
   toggleVariant(item: InventoryItemView): void {
+    this.moreFor.set(null);
     this.productsApi.updateVariant(item.variantId, { isActive: !item.isActive }).subscribe({
       next: () => {
         this.toast.success(item.isActive ? 'Variante archivée' : 'Variante restaurée');
@@ -1340,6 +1456,7 @@ export class InventoryTable {
   /* ── Stock panels ───────────────────────────────────────────────────── */
 
   openStockIn(item: InventoryItemView): void {
+    this.moreFor.set(null);
     this.stockInTarget.set(item);
     this.stockInForm.reset({ quantity: 1, movementType: 'PURCHASE_ENTRY', source: '', note: '' });
   }
@@ -1377,6 +1494,7 @@ export class InventoryTable {
   }
 
   openHistory(item: InventoryItemView): void {
+    this.moreFor.set(null);
     this.historyTarget.set(item);
     this.movements.set([]);
     this.historyLoading.set(true);

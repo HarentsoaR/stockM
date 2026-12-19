@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { gsap } from 'gsap';
 import { SalesApi } from '../../core/services/sales.api';
@@ -42,7 +41,7 @@ interface CartChange {
 @Component({
   selector: 'app-pos',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatButtonModule, MatSelectModule, MoneyPipe, Paginator],
+  imports: [ReactiveFormsModule, MatSelectModule, MoneyPipe, Paginator],
   styles: `
     /* Tile selected/in-cart ring — PDP size-selector pattern (2px Green Accent). */
     .tile-selected {
@@ -99,6 +98,35 @@ interface CartChange {
       scrollbar-width: thin;
       scrollbar-color: var(--color-hairline-tertiary) transparent;
     }
+    /* Success takeover actions — two round icon buttons on the navy band:
+       print (gold, primary) and start a new sale (ghost). */
+    .success-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .success-actions .icon-action {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border-color: color-mix(in srgb, var(--color-inverse-ink) 28%, transparent);
+      background: color-mix(in srgb, var(--color-inverse-ink) 10%, transparent);
+      color: var(--color-inverse-ink);
+    }
+    .success-actions .icon-action:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--color-inverse-ink) 20%, transparent);
+      color: var(--color-inverse-ink);
+    }
+    .success-actions .icon-action--gold {
+      border-color: transparent;
+      background: var(--color-cta);
+      color: var(--color-on-cta);
+    }
+    .success-actions .icon-action--gold:hover:not(:disabled) {
+      background: var(--color-cta-hover);
+      color: var(--color-on-cta);
+    }
   `,
   template: `
     <header>
@@ -121,7 +149,16 @@ interface CartChange {
               @for (c of categories(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
             </mat-select>
           </label>
-          <div class="flex items-end"><button type="button" mat-button (click)="resetSearch()">Réinitialiser</button></div>
+          <div class="flex items-end">
+            <button type="button" class="icon-action icon-action--framed" (click)="resetSearch()"
+                    data-tip="Réinitialiser les filtres" aria-label="Réinitialiser les filtres">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
+          </div>
         </form>
 
         <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -196,9 +233,23 @@ interface CartChange {
             </span>
             <p class="m-0 text-[17px] font-semibold" style="color: var(--color-inverse-ink);">Vente {{ sale.saleNumber }} encaissée</p>
             <p class="m-0 text-[24px]" style="color: var(--color-accent); font-weight: 600;">{{ sale.total | appMoney }}</p>
-            <div class="grid gap-2">
-              <button type="button" class="btn-primary" (click)="printReceipt()">Imprimer le reçu (A6)</button>
-              <button type="button" mat-button (click)="resetForNext()" style="color: rgba(255,255,255,0.7);">Nouvelle vente →</button>
+            <div class="success-actions">
+              <button type="button" class="icon-action icon-action--gold" (click)="printReceipt()"
+                      data-tip="Imprimer le reçu (A6)" aria-label="Imprimer le reçu (A6)">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 9V3h12v6" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" rx="1" />
+                </svg>
+              </button>
+              <button type="button" class="icon-action" (click)="resetForNext()"
+                      data-tip="Nouvelle vente" aria-label="Nouvelle vente">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
             </div>
           </div>
         } @else {
@@ -286,7 +337,18 @@ interface CartChange {
               <button type="submit" class="btn-primary w-full" [disabled]="payForm.invalid || lines().length === 0 || checkingOut()">
                 {{ checkingOut() ? 'Encaissement…' : 'Encaisser ' + (provisionalTotal() | appMoney) }}
               </button>
-              <button type="button" mat-stroked-button class="w-full" (click)="clearCart()">Vider le panier</button>
+              <div class="flex justify-center pt-0.5">
+                <button type="button" class="icon-action icon-action--danger" (click)="clearCart()"
+                        data-tip="Vider le panier" aria-label="Vider le panier">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                    <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                  </svg>
+                </button>
+              </div>
             </form>
           }
         }

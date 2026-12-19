@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { CatalogDataApi } from '../../core/services/products.api';
 import { ToastService } from '../../core/services/toast.service';
 import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../core/models/catalog';
@@ -8,7 +7,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
 @Component({
   selector: 'app-catalog-data',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatButtonModule],
+  imports: [ReactiveFormsModule],
   template: `
     <h1 class="type-display m-0 text-[28px] text-ink">Données de référence</h1>
     <p class="mt-1 text-sm text-ink-subtle">Catégories, modèles, couleurs et tailles.</p>
@@ -46,16 +45,26 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
             <li class="py-4 text-center text-ink-tertiary">Aucune catégorie.</li>
           }
         </ul>
-        <form [formGroup]="catForm" (ngSubmit)="createCategory()" class="mt-6 grid grid-cols-2 gap-3">
-          <input formControlName="code" class="login-input" placeholder="Code * (ex. UPPER)" />
-          <input formControlName="name" class="login-input" placeholder="Nom * (ex. Haut du corps)" />
-          <select formControlName="sizeSystem" class="login-input">
-            <option value="NONE">Aucune</option><option value="CLOTHING">Vêtement</option><option value="SHOE">Chaussure</option>
-          </select>
-          <label class="flex items-center gap-2 text-[13px] text-ink-muted">
-            <input type="checkbox" formControlName="allowsColor" /> Couleur autorisée
-          </label>
-          <button type="submit" mat-flat-button class="login-cta" [disabled]="catForm.invalid">Ajouter catégorie</button>
+        <form [formGroup]="catForm" (ngSubmit)="createCategory()" class="mt-6 grid gap-3">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <input formControlName="code" class="login-input" placeholder="Code * (ex. UPPER)" />
+            <input formControlName="name" class="login-input" placeholder="Nom * (ex. Haut du corps)" />
+            <select formControlName="sizeSystem" class="login-input">
+              <option value="NONE">Aucune</option><option value="CLOTHING">Vêtement</option><option value="SHOE">Chaussure</option>
+            </select>
+            <label class="flex items-center gap-2 text-[13px] text-ink-muted">
+              <input type="checkbox" formControlName="allowsColor" /> Couleur autorisée
+            </label>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="icon-action icon-action--framed" [disabled]="catForm.invalid"
+                    data-tip="Ajouter la catégorie" aria-label="Ajouter la catégorie">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
         </form>
       </section>
 
@@ -68,9 +77,15 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
             <span class="text-sm text-ink-tertiary">Aucune couleur.</span>
           }
         </div>
-        <form [formGroup]="colorForm" (ngSubmit)="createColor()" class="mt-6 flex flex-col gap-3 sm:flex-row">
-          <input formControlName="name" class="login-input" placeholder="Nouvelle couleur *" />
-          <button type="submit" mat-flat-button class="login-cta" [disabled]="colorForm.invalid">Ajouter</button>
+        <form [formGroup]="colorForm" (ngSubmit)="createColor()" class="mt-6 flex items-center gap-2">
+          <input formControlName="name" class="login-input min-w-0 flex-1" placeholder="Nouvelle couleur *" />
+          <button type="submit" class="icon-action icon-action--framed flex-none" [disabled]="colorForm.invalid"
+                  data-tip="Ajouter une couleur" aria-label="Ajouter une couleur">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
         </form>
       </section>
 
@@ -116,7 +131,15 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
             }
           </select>
           <input formControlName="name" class="login-input" placeholder="Nom du modèle *" />
-          <button type="submit" mat-flat-button class="login-cta" [disabled]="modelForm.invalid">Ajouter modèle</button>
+          <div class="flex justify-end">
+            <button type="submit" class="icon-action icon-action--framed" [disabled]="modelForm.invalid"
+                    data-tip="Ajouter le modèle" aria-label="Ajouter le modèle">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
         </form>
       </section>
 
@@ -136,12 +159,18 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
             </div>
           }
         </div>
-        <form [formGroup]="sizeForm" (ngSubmit)="createSize()" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <form [formGroup]="sizeForm" (ngSubmit)="createSize()" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
           <select formControlName="system" class="login-input">
             <option value="CLOTHING">Vêtement</option><option value="SHOE">Chaussure</option>
           </select>
           <input formControlName="label" class="login-input" placeholder="Taille * (ex. M, 42)" />
-          <button type="submit" mat-flat-button class="login-cta" [disabled]="sizeForm.invalid">Ajouter</button>
+          <button type="submit" class="icon-action icon-action--framed justify-self-end sm:justify-self-auto" [disabled]="sizeForm.invalid"
+                  data-tip="Ajouter une taille" aria-label="Ajouter une taille">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
         </form>
       </section>
     </div>

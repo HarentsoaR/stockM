@@ -194,17 +194,12 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
       <section class="card mt-4 p-4">
         <div class="flex items-center justify-between gap-3">
           <h2 class="m-0 text-base text-ink">Variantes ({{ p.variants.length }})</h2>
-          <button
-            type="button"
-            class="icon-action icon-action--primary"
-            (click)="toggleCreate()"
-            aria-haspopup="dialog"
-            data-tip="Nouvelle variante"
-            aria-label="Nouvelle variante">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="text-action" (click)="toggleCreate()" aria-haspopup="dialog">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
+            Nouvelle variante
           </button>
         </div>
 

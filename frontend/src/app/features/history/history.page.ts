@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { SalesApi } from '../../core/services/sales.api';
 import { ToastService } from '../../core/services/toast.service';
@@ -16,7 +15,7 @@ import { ReasonService } from '../../shared/reason-dialog';
 @Component({
   selector: 'app-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatSelectModule, MoneyPipe, StoreDatePipe, Paginator],
+  imports: [ReactiveFormsModule, RouterLink, MatSelectModule, MoneyPipe, StoreDatePipe, Paginator],
   template: `
     <section class="card bg-surface-1 border border-hairline">
       <header class="p-4 sm:p-6">
@@ -56,7 +55,14 @@ import { ReasonService } from '../../shared/reason-dialog';
             <input formControlName="maxTotal" type="number" min="0" class="login-input min-w-0" (change)="reload()" />
           </label>
           <div class="sm:col-span-6 flex items-end justify-end">
-            <button type="button" mat-button (click)="reset()">Réinitialiser</button>
+            <button type="button" class="icon-action icon-action--framed" (click)="reset()"
+                    data-tip="Réinitialiser les filtres" aria-label="Réinitialiser les filtres">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
           </div>
         </form>
       </section>
@@ -107,14 +113,29 @@ import { ReasonService } from '../../shared/reason-dialog';
                       </span>
                     </td>
                     <td class="py-3">
-                      <div class="flex gap-1">
-                        <a mat-button class="text-[12px]">Détail</a>
+                      <div class="row-actions">
+                        <a [routerLink]="['/history', s.id]" class="icon-action"
+                           data-tip="Voir le détail"
+                           [attr.aria-label]="'Voir le détail de la vente ' + s.saleNumber"
+                           (click)="$event.stopPropagation()">
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                               stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        </a>
                         @if (canCancel() && s.status === 'COMPLETED') {
                           <button
-                            mat-button
-                            class="text-danger text-[12px]"
-                            (click)="cancel(s); $event.stopPropagation(); $event.preventDefault()">
-                            Annuler
+                            type="button"
+                            class="icon-action icon-action--danger"
+                            (click)="cancel(s); $event.stopPropagation(); $event.preventDefault()"
+                            data-tip="Annuler la vente"
+                            [attr.aria-label]="'Annuler la vente ' + s.saleNumber">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="m15 9-6 6M9 9l6 6" />
+                            </svg>
                           </button>
                         }
                       </div>
