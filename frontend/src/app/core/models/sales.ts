@@ -66,6 +66,7 @@ export interface SaleView {
   totalDiscount: number;
   total: number;
   createdAt: string;
+  updatedAt: string;
   cancelledBy?: string;
   cancelledAt?: string;
   cancelReason?: string;
@@ -85,6 +86,7 @@ export interface SaleSummaryView {
   totalDiscount: number;
   total: number;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface SaleListParams {

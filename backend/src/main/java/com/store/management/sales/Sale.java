@@ -1,6 +1,11 @@
 package com.store.management.sales;
 
 import com.store.management.users.User;
+import org.hibernate.search.mapper.pojo.automaticindexing.ReindexOnUpdate;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexingDependency;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexedEmbedded;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -34,6 +39,7 @@ import java.util.UUID;
  * reason and restock movements.
  */
 @Entity
+@Indexed
 @Table(name = "sales")
 @EntityListeners(AuditingEntityListener.class)
 public class Sale {
@@ -44,10 +50,13 @@ public class Sale {
 
     /** Human-readable, DB-sequence generated: unique under concurrency. */
     @Column(nullable = false, length = 20)
+    @FullTextField
     private String saleNumber;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "cashier_id", nullable = false)
+    @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
+    @IndexedEmbedded(includePaths = {"username", "displayName"})
     private User cashier;
 
     @Column(nullable = false, precision = 12, scale = 2)
@@ -95,6 +104,7 @@ public class Sale {
     private Instant updatedAt;
 
     @OneToMany(mappedBy = "sale", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @IndexedEmbedded(includePaths = {"productName", "reference", "categoryName", "modelName", "color", "size"})
     private List<SaleItem> items = new ArrayList<>();
 
     /** Settled payments (Step 22); a Set so Hibernate can fetch it together with `items`. */
@@ -130,6 +140,7 @@ public class Sale {
     public String getCancelReason() { return cancelReason; }
     public void setCancelReason(String cancelReason) { this.cancelReason = cancelReason; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
     public List<SaleItem> getItems() { return items; }
     public void addItem(SaleItem item) { items.add(item); item.setSale(this); }
 }

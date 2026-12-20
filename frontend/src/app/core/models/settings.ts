@@ -18,6 +18,8 @@ export interface SettingsView {
   receiptFooter: string;
   lowStockThreshold: number;
   maxDiscountPercent: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface SettingsUpdateRequest {
@@ -45,6 +47,8 @@ export interface ConfigView {
   timeZone: string;
   /** Badge thresholds for stock views — safe to expose (no secret). */
   lowStockThreshold: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** GET /api/v1/users (ADMIN). */

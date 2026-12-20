@@ -3,6 +3,7 @@ package com.store.management.products.service;
 import com.store.management.products.Product;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.Collection;
 import java.util.UUID;
 
 /** Shared filter predicates for product listings (Step 4 conventions). */
@@ -17,6 +18,12 @@ final class ProductSpecs {
             }
             return cb.like(cb.lower(root.get("name")), "%" + search.toLowerCase() + "%");
         };
+    }
+
+    static Specification<Product> idIn(Collection<UUID> ids) {
+        return (root, query, cb) -> ids == null ? cb.conjunction()
+                : ids.isEmpty() ? cb.disjunction()
+                : root.get("id").in(ids);
     }
 
     static Specification<Product> categoryId(UUID categoryId) {

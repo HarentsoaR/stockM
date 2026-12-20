@@ -7,6 +7,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.UUID;
 
 /**
@@ -19,6 +20,12 @@ public final class SaleSpecs {
 
     public static Specification<Sale> all() {
         return (root, query, cb) -> cb.conjunction();
+    }
+
+    public static Specification<Sale> idIn(Collection<UUID> ids) {
+        return (root, query, cb) -> ids == null ? cb.conjunction()
+                : ids.isEmpty() ? cb.disjunction()
+                : root.get("id").in(ids);
     }
 
     public static Specification<Sale> saleNumberLike(String saleNumber) {

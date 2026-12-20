@@ -1,5 +1,8 @@
 package com.store.management.users;
 
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexedEmbedded;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,6 +21,7 @@ import java.util.UUID;
 import jakarta.persistence.EntityListeners;
 
 @Entity
+@Indexed
 @Table(name = "users")
 @EntityListeners(AuditingEntityListener.class)
 public class User {
@@ -27,12 +31,15 @@ public class User {
     private UUID id;
 
     @Column(nullable = false, length = 100)
+    @FullTextField
     private String username;
 
     @Column(name = "display_name", length = 120)
+    @FullTextField
     private String displayName;
 
     @Column(length = 255)
+    @FullTextField
     private String email;
 
     @Column(name = "password_hash", nullable = false, length = 120)

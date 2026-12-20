@@ -1,5 +1,10 @@
 package com.store.management.products;
 
+import org.hibernate.search.mapper.pojo.automaticindexing.ReindexOnUpdate;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexingDependency;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexedEmbedded;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -25,6 +30,7 @@ import java.util.UUID;
  * Sellable combinations live in {@link ProductVariant}.
  */
 @Entity
+@Indexed
 @Table(name = "products")
 @EntityListeners(AuditingEntityListener.class)
 public class Product {
@@ -35,16 +41,22 @@ public class Product {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
+    @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
+    @IndexedEmbedded(includePaths = {"code", "name"})
     private ProductCategory category;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "model_id", nullable = false)
+    @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
+    @IndexedEmbedded(includePaths = {"name"})
     private ProductModel model;
 
     @Column(nullable = false, length = 160)
+    @FullTextField
     private String name;
 
     @Column(length = 500)
+    @FullTextField
     private String description;
 
     /**

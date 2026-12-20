@@ -105,6 +105,7 @@ public final class SaleDtos {
             BigDecimal totalDiscount,
             BigDecimal total,
             Instant createdAt,
+            Instant updatedAt,
             UUID cancelledBy,
             Instant cancelledAt,
             String cancelReason,
@@ -126,6 +127,7 @@ public final class SaleDtos {
                     sale.getTotalDiscount(),
                     sale.getTotal(),
                     sale.getCreatedAt(),
+                    sale.getUpdatedAt(),
                     sale.getCancelledBy(),
                     sale.getCancelledAt(),
                     sale.getCancelReason(),
@@ -149,7 +151,8 @@ public final class SaleDtos {
             BigDecimal subtotal,
             BigDecimal totalDiscount,
             BigDecimal total,
-            Instant createdAt) {
+            Instant createdAt,
+            Instant updatedAt) {
 
         public static SaleSummaryView from(Sale sale) {
             return new SaleSummaryView(
@@ -164,7 +167,8 @@ public final class SaleDtos {
                     sale.getSubtotal(),
                     sale.getTotalDiscount(),
                     sale.getTotal(),
-                    sale.getCreatedAt());
+                    sale.getCreatedAt(),
+                    sale.getUpdatedAt());
         }
     }
 

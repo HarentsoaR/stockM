@@ -1,5 +1,6 @@
 package com.store.management.sales;
 
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -39,21 +40,27 @@ public class SaleItem {
     private UUID variantId;
 
     @Column(name = "product_name", nullable = false, length = 160)
+    @FullTextField
     private String productName;
 
     @Column(nullable = false, length = 80)
+    @FullTextField
     private String reference;
 
     @Column(name = "category_name", nullable = false, length = 100)
+    @FullTextField
     private String categoryName;
 
     @Column(name = "model_name", nullable = false, length = 120)
+    @FullTextField
     private String modelName;
 
     @Column(length = 80)
+    @FullTextField
     private String color;
 
     @Column(length = 40)
+    @FullTextField
     private String size;
 
     @Column(nullable = false)

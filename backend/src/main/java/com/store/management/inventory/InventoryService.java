@@ -4,6 +4,7 @@ import com.store.management.common.exception.BusinessException;
 import com.store.management.common.exception.ResourceNotFoundException;
 import com.store.management.common.pagination.PageResponse;
 import com.store.management.common.pagination.PageUtils;
+import com.store.management.common.search.IndexedSearchService;
 import com.store.management.inventory.dto.InventoryDtos.AdjustmentRequest;
 import com.store.management.inventory.dto.InventoryDtos.InventoryItemView;
 import com.store.management.inventory.dto.InventoryDtos.MovementView;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -52,18 +54,27 @@ public class InventoryService {
     private final JdbcTemplate jdbc;
     private final int defaultLowStockThreshold;
     private final com.store.management.settings.SettingsService settingsService;
+    private final IndexedSearchService indexedSearch;
 
     public InventoryService(StockMovementRepository movementRepository,
                             ProductVariantRepository variantRepository,
                             JdbcTemplate jdbc,
                             org.springframework.core.env.Environment env,
-                            com.store.management.settings.SettingsService settingsService) {
+                            com.store.management.settings.SettingsService settingsService,
+                            IndexedSearchService indexedSearch) {
         this.movementRepository = movementRepository;
         this.variantRepository = variantRepository;
         this.jdbc = jdbc;
         this.defaultLowStockThreshold = env.getProperty("app.inventory.low-stock-threshold", Integer.class, 5);
         this.settingsService = settingsService;
+        this.indexedSearch = indexedSearch;
     }
+
+    /** Metadata indexed for the catalogue / inventory search box. */
+    public static final List<String> VARIANT_SEARCH_FIELDS = List.of(
+            "reference", "product.name", "product.description",
+            "product.category.code", "product.category.name", "product.model.name",
+            "color.name", "size.label");
 
     /* ------------------------ Stock-in (Step 14) ------------------------- */
 
@@ -168,8 +179,13 @@ public class InventoryService {
                     Sort.by(Sort.Direction.ASC, "product.name", "reference"));
         }
         Boolean archiveFilter = Boolean.TRUE.equals(includeArchived) ? null : Boolean.TRUE;
+        Set<UUID> matchingIds = indexedSearch.matchingIds(
+                ProductVariant.class, search, VARIANT_SEARCH_FIELDS);
+        Specification<ProductVariant> searchSpec = matchingIds != null
+                ? VariantSpecs.idIn(matchingIds)
+                : VariantSpecs.nameOrReferenceLike(search);
         Page<ProductVariant> page = variantRepository.findAll(
-                Specification.where(VariantSpecs.nameOrReferenceLike(search))
+                searchSpec
                         .and(VariantSpecs.categoryId(categoryId))
                         .and(VariantSpecs.modelId(modelId))
                         .and(VariantSpecs.colorId(colorId))
@@ -226,9 +242,12 @@ public class InventoryService {
                 v.getColor() != null ? v.getColor().getName() : null,
                 v.getSize() != null ? v.getSize().getLabel() : null,
                 product.getImagePath(),
+                v.getImagePath(),
                 v.getPrice(),
                 v.getStockQuantity(),
-                v.isActive());
+                v.isActive(),
+                v.getCreatedAt(),
+                v.getUpdatedAt());
     }
 
     private ProductVariant requireVariant(UUID variantId) {

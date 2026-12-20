@@ -1,5 +1,6 @@
 package com.store.management.products;
 
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -30,9 +31,11 @@ public class ProductCategory {
     private UUID id;
 
     @Column(nullable = false, length = 60)
+    @FullTextField
     private String code;
 
     @Column(nullable = false, length = 100)
+    @FullTextField
     private String name;
 
     @Column(length = 255)

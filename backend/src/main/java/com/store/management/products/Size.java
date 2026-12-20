@@ -1,5 +1,6 @@
 package com.store.management.products;
 
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -31,6 +32,7 @@ public class Size {
     private ProductCategory.SizeSystem system;
 
     @Column(nullable = false, length = 40)
+    @FullTextField
     private String label;
 
     @Column(name = "sort_order")

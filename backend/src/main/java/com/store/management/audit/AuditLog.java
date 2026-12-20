@@ -1,6 +1,11 @@
 package com.store.management.audit;
 
 import com.store.management.users.User;
+import org.hibernate.search.mapper.pojo.automaticindexing.ReindexOnUpdate;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexingDependency;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexedEmbedded;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -22,6 +27,7 @@ import java.util.UUID;
  * non-ADMIN users; rows are never updated or deleted.
  */
 @Entity
+@Indexed
 @Table(name = "audit_log")
 @EntityListeners(AuditingEntityListener.class)
 public class AuditLog {
@@ -32,19 +38,24 @@ public class AuditLog {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "actor_id", nullable = false)
+    @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
+    @IndexedEmbedded(includePaths = {"username", "displayName"})
     private User actor;
 
     /** Stable code: USER_CREATED, USER_UPDATED, PASSWORD_RESET, SETTINGS_UPDATED, SALE_CANCELLED… */
     @Column(nullable = false, length = 60)
+    @FullTextField
     private String action;
 
     @Column(name = "entity_type", nullable = false, length = 40)
+    @FullTextField
     private String entityType;
 
     @Column(name = "entity_id")
     private UUID entityId;
 
     @Column(length = 500)
+    @FullTextField
     private String details;
 
     @CreatedDate

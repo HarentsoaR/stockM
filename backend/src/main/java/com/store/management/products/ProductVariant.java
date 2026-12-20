@@ -1,5 +1,10 @@
 package com.store.management.products;
 
+import org.hibernate.search.mapper.pojo.automaticindexing.ReindexOnUpdate;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexingDependency;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexedEmbedded;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -25,6 +30,7 @@ import java.util.UUID;
  * the reference alone.
  */
 @Entity
+@Indexed
 @Table(name = "product_variants")
 @EntityListeners(AuditingEntityListener.class)
 public class ProductVariant {
@@ -35,22 +41,36 @@ public class ProductVariant {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
+    @IndexedEmbedded(includePaths = {"name", "description", "category.code", "category.name", "model.name"})
     private Product product;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "color_id")
+    @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
+    @IndexedEmbedded(includePaths = {"name"})
     private Color color;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "size_id")
+    @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
+    @IndexedEmbedded(includePaths = {"label"})
     private Size size;
 
     /** Human-readable reference; unique only among live variants (DB partial index). */
     @Column(nullable = false, length = 80)
+    @FullTextField
     private String reference;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal price;
+
+    /**
+     * Optional variant-specific picture (usually the colour the customer
+     * sees). Null means the product picture is used as the fallback.
+     * Relative path under the external storage root, like the product one.
+     */
+    @Column(name = "image_path", length = 255)
+    private String imagePath;
 
     /** Current stock; movements (Phase 6) will keep the audit trail. */
     @Column(name = "stock_quantity", nullable = false)
@@ -84,6 +104,8 @@ public class ProductVariant {
     public void setReference(String reference) { this.reference = reference; }
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
+    public String getImagePath() { return imagePath; }
+    public void setImagePath(String imagePath) { this.imagePath = imagePath; }
     public int getStockQuantity() { return stockQuantity; }
     public void setStockQuantity(int stockQuantity) { this.stockQuantity = stockQuantity; }
     public boolean isActive() { return isActive; }

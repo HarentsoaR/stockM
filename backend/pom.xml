@@ -21,6 +21,7 @@
         <java.version>21</java.version>
         <springdoc-openapi.version>3.2.0</springdoc-openapi.version>
         <testcontainers.version>1.21.4</testcontainers.version>
+        <hibernate-search.version>8.4.2.Final</hibernate-search.version>
     </properties>
 
     <dependencies>
@@ -81,6 +82,24 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>3.0.5</version>
+        </dependency>
+
+        <!-- Indexed metadata search: Lucene (embedded) + Elasticsearch (remote).
+             The active backend is selected by hibernate.search.backend.type. -->
+        <dependency>
+            <groupId>org.hibernate.search</groupId>
+            <artifactId>hibernate-search-mapper-orm</artifactId>
+            <version>${hibernate-search.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.hibernate.search</groupId>
+            <artifactId>hibernate-search-backend-lucene</artifactId>
+            <version>${hibernate-search.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.hibernate.search</groupId>
+            <artifactId>hibernate-search-backend-elasticsearch</artifactId>
+            <version>${hibernate-search.version}</version>
         </dependency>
 
         <!-- Tests -->

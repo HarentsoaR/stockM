@@ -473,4 +473,44 @@ class InventorySalesIntegrationTest {
         mvc().perform(get(url).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void variantImage_uploadServeDelete_andInventoryExposesIt() throws Exception {
+        VariantFixture v = createVariant("Tee couleur " + uid(), "TVAR-" + uid(), "10.00");
+        String url = "/api/v1/variants/" + v.variantId() + "/image";
+
+        // Valid PNG upload as a catalog writer → relative stored path.
+        MvcResult upload = mvc().perform(multipart(url).file(new MockMultipartFile(
+                        "file", "rose.png", "image/png", TINY_PNG))
+                        .with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagePath").isNotEmpty())
+                .andReturn();
+        String imagePath = field(upload, "imagePath");
+        assertThat(imagePath).startsWith("images/stock/").endsWith(".png");
+
+        // Read is open to every authenticated role; the inventory row exposes
+        // the variant path separately from the product fallback.
+        mvc().perform(get(url).with(user("cashier").roles("CASHIER")))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
+        mvc().perform(get("/api/v1/inventory").param("search", v.reference())
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].variantImagePath").value(imagePath));
+
+        // Cashiers cannot write the picture.
+        mvc().perform(multipart(url).file(new MockMultipartFile(
+                        "file", "cashier.png", "image/png", TINY_PNG))
+                        .with(user("cashier").roles("CASHIER")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        // Delete is idempotent → 204 twice, then GET → 404.
+        mvc().perform(MockMvcRequestBuilders.delete(url).with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isNoContent());
+        mvc().perform(MockMvcRequestBuilders.delete(url).with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isNoContent());
+        mvc().perform(get(url).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound());
+    }
 }

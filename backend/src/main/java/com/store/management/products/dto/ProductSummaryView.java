@@ -12,5 +12,6 @@ public record ProductSummaryView(
         long totalStock,
         java.math.BigDecimal minPrice,
         java.math.BigDecimal maxPrice,
+        java.time.Instant createdAt,
         java.time.Instant updatedAt) {
 }

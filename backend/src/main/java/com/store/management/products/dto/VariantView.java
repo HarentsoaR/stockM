@@ -16,8 +16,10 @@ public record VariantView(
         String size,
         String reference,
         BigDecimal price,
+        String imagePath,
         int stockQuantity,
         boolean isActive,
+        Instant createdAt,
         Instant updatedAt) {
 
     public static VariantView from(ProductVariant variant) {
@@ -31,8 +33,10 @@ public record VariantView(
                 variant.getSize() == null ? null : variant.getSize().getLabel(),
                 variant.getReference(),
                 variant.getPrice(),
+                variant.getImagePath(),
                 variant.getStockQuantity(),
                 variant.isActive(),
+                variant.getCreatedAt(),
                 variant.getUpdatedAt());
     }
 }

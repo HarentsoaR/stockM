@@ -4,6 +4,8 @@ import com.store.management.common.exception.InvalidRequestException;
 import com.store.management.common.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -143,6 +145,26 @@ public class ImageStorage {
             // The DB row is the source of truth; a stale file is harmless.
             org.slf4j.LoggerFactory.getLogger(ImageStorage.class)
                     .warn("Could not delete image file {} — {}", relativePath, e.getMessage());
+        }
+    }
+
+    /**
+     * Deletes a replaced/removed file only once the surrounding DB
+     * transaction commits; a rollback leaves the current file intact.
+     */
+    public void deleteAfterCommit(String relativePath) {
+        if (relativePath == null || relativePath.isBlank()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    delete(relativePath);
+                }
+            });
+        } else {
+            delete(relativePath);
         }
     }
 

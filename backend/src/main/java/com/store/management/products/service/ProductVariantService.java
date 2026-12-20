@@ -1,6 +1,7 @@
 package com.store.management.products.service;
 
 import com.store.management.common.exception.BusinessException;
+import com.store.management.common.search.IndexedSearchService;
 import com.store.management.common.exception.InvalidRequestException;
 import com.store.management.common.exception.ResourceNotFoundException;
 import com.store.management.products.Color;
@@ -16,9 +17,12 @@ import com.store.management.products.repository.ProductRepository;
 import com.store.management.products.repository.ProductVariantRepository;
 import com.store.management.products.repository.SizeRepository;
 import com.store.management.inventory.repository.StockMovementRepository;
+import com.store.management.common.storage.ImageStorage;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -35,32 +39,47 @@ public class ProductVariantService {
     private final ColorRepository colorRepository;
     private final SizeRepository sizeRepository;
     private final StockMovementRepository movementRepository;
+    private final ImageStorage imageStorage;
+    private final IndexedSearchService indexedSearch;
 
     public ProductVariantService(ProductRepository productRepository,
                                  ProductVariantRepository variantRepository,
                                  ColorRepository colorRepository,
                                  SizeRepository sizeRepository,
-                                 StockMovementRepository movementRepository) {
+                                 StockMovementRepository movementRepository,
+                                 ImageStorage imageStorage,
+                                 IndexedSearchService indexedSearch) {
         this.productRepository = productRepository;
         this.variantRepository = variantRepository;
         this.colorRepository = colorRepository;
         this.sizeRepository = sizeRepository;
         this.movementRepository = movementRepository;
+        this.imageStorage = imageStorage;
+        this.indexedSearch = indexedSearch;
     }
+
+    private static final List<String> SEARCH_FIELDS = List.of(
+            "reference", "product.name", "product.description",
+            "product.category.code", "product.category.name", "product.model.name",
+            "color.name", "size.label");
 
     @Transactional(readOnly = true)
     public com.store.management.common.pagination.PageResponse<VariantView> search(
             org.springframework.data.domain.Pageable pageable,
             UUID productId, UUID categoryId, UUID colorId, UUID sizeId,
             Boolean isActive, String search) {
+        Set<UUID> matchingIds = indexedSearch.matchingIds(ProductVariant.class, search, SEARCH_FIELDS);
+        org.springframework.data.jpa.domain.Specification<ProductVariant> searchSpec = matchingIds != null
+                ? VariantSpecs.idIn(matchingIds)
+                : VariantSpecs.nameOrReferenceLike(search);
         var page = variantRepository.findAll(
                 org.springframework.data.jpa.domain.Specification
-                        .where(VariantSpecs.productId(productId))
+                        .where(searchSpec)
+                        .and(VariantSpecs.productId(productId))
                         .and(VariantSpecs.categoryId(categoryId))
                         .and(VariantSpecs.colorId(colorId))
                         .and(VariantSpecs.sizeId(sizeId))
-                        .and(VariantSpecs.isActive(isActive))
-                        .and(VariantSpecs.nameOrReferenceLike(search)),
+                        .and(VariantSpecs.isActive(isActive)),
                 com.store.management.common.pagination.PageUtils.sanitize(pageable));
         return com.store.management.common.pagination.PageResponse.from(page, VariantView::from);
     }
@@ -195,6 +214,10 @@ public class ProductVariantService {
             throw new BusinessException("VARIANT_HAS_HISTORY",
                     "Variant has stock or sales history: archive it instead of deleting it.");
         }
+        String imagePath = variant.getImagePath();
         variantRepository.delete(variant);
+        variantRepository.flush();
+        // Drop the picture after commit so a rollback never loses it.
+        imageStorage.deleteAfterCommit(imagePath);
     }
 }

@@ -91,6 +91,27 @@ export class ProductsApi extends BaseApi {
     return this.http.delete<void>(`${this.baseUrl}/products/${productId}/image`);
   }
 
+  /** Uploads a variant (colour) picture (multipart, param name `file`). */
+  uploadVariantImage(variantId: string, file: File) {
+    const form = new FormData();
+    form.set('file', file);
+    return this.http.post<{ imagePath: string }>(`${this.baseUrl}/variants/${variantId}/image`, form);
+  }
+
+  deleteVariantImage(variantId: string) {
+    return this.http.delete<void>(`${this.baseUrl}/variants/${variantId}/image`);
+  }
+
+  /**
+   * Direct URL usable as `<img src>` (cookie-authenticated). Pass the
+   * variant's `variantImagePath` as `version` so a replaced picture gets a
+   * brand-new URL and the browser never shows a stale cached copy.
+   */
+  variantImageUrl(variantId: string, version?: string | null): string {
+    const base = `${this.baseUrl}/variants/${variantId}/image`;
+    return version ? `${base}?v=${encodeURIComponent(version)}` : base;
+  }
+
   /**
    * Direct URL usable as `<img src>` (cookie-authenticated). Pass the product's
    * `imagePath` as `version` so a replaced picture gets a brand-new URL and the

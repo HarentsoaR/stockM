@@ -63,7 +63,7 @@ public class ProductImageController {
         productRepository.saveAndFlush(product);
         // Old file removed only after the DB commit succeeded.
         if (previous != null && !previous.equals(newRelativePath)) {
-            imageStorage.delete(previous);
+            imageStorage.deleteAfterCommit(previous);
         }
         return Map.of("imagePath", newRelativePath);
     }
@@ -96,8 +96,8 @@ public class ProductImageController {
         String previous = product.getImagePath();
         if (previous != null) {
             product.setImagePath(null);
-            productRepository.save(product);
-            imageStorage.delete(previous);
+            productRepository.saveAndFlush(product);
+            imageStorage.deleteAfterCommit(previous);
         }
         return ResponseEntity.noContent().build();
     }

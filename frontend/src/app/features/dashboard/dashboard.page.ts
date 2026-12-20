@@ -17,7 +17,7 @@ import { gsap } from 'gsap';
 import { DashboardApi } from '../../core/services/dashboard.api';
 import { ThemeService } from '../../core/services/theme.service';
 import { ConfigStore } from '../../core/services/config.store';
-import { DailyPoint, MonthlyPoint, TodaySummary, TopProduct } from '../../core/models/dashboard';
+import { DailyPoint, MonthlyPoint, TopProduct } from '../../core/models/dashboard';
 import { InventoryItemView } from '../../core/models/inventory';
 import { MoneyPipe, formatMoney } from '../../shared/pipes/money.pipe';
 import { prefersReducedMotion } from '../../shared/motion';
@@ -31,7 +31,6 @@ import {
   monthKeyInZone,
   monthLabel,
   pctChange,
-  sparklinePath,
   sumBy,
   withAlpha,
 } from './dashboard.data';
@@ -42,16 +41,16 @@ type Metric = 'revenue' | 'sales';
 /**
  * Tableau de bord — direction / gestion (ADMIN, MANAGER).
  *
- * Every figure is computed from the dashboard endpoints only (today
- * summary, daily/monthly series, all-time top products, low stock):
+ * Every figure is computed from the dashboard endpoints only (daily/monthly
+ * series, all-time top products, low stock):
  *  - missing days/months are zero-filled so a gap reads 0, never skipped;
- *  - deltas compare like-with-like windows: today vs yesterday for the KPI
- *    cards, the displayed N-day window vs the N days before (fetched as
- *    2×N), and 12 months vs the previous 12 (fetched as 24 months);
+ *  - deltas compare like-with-like windows: the displayed N-day window vs
+ *    the N days before (fetched as 2×N), and 12 months vs the previous 12
+ *    (fetched as 24 months);
  *  - charts read their palette from the live CSS tokens and re-theme when
  *    the theme toggles (same mechanism as before);
- *  - GSAP handles entrance stagger, KPI count-up and rank bars, and stays
- *    silent under prefers-reduced-motion.
+ *  - GSAP handles entrance stagger and rank bars, and stays silent under
+ *    prefers-reduced-motion.
  */
 @Component({
   selector: 'app-dashboard',
@@ -131,102 +130,6 @@ type Metric = 'revenue' | 'sales';
     }
     .dash-alert > svg { color: var(--color-danger); flex: none; }
     .dash-alert .icon-action { margin-left: auto; width: 32px; height: 32px; flex: none; }
-
-    /* ── KPI cards ──────────────────────────────────────────────────── */
-    .kpi-grid {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      margin-top: 18px;
-    }
-    .kpi {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      padding: 16px;
-    }
-    .kpi.card-hover:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-card-raised);
-    }
-    .kpi-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .kpi-label {
-      margin: 0;
-      padding-top: 3px;
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--color-ink-tertiary);
-    }
-    .kpi-icon {
-      display: inline-grid;
-      place-items: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      flex: none;
-    }
-    .kpi-icon--gold { background: var(--color-accent-soft); color: var(--color-primary); }
-    .kpi-icon--blue { background: var(--color-primary-soft); color: var(--color-primary); }
-    .kpi-icon--warn { background: var(--color-accent-soft); color: var(--color-warning); }
-    .kpi-value {
-      margin: 10px 0 0;
-      font-family: var(--font-display);
-      font-size: clamp(21px, 1.65vw, 26px);
-      font-weight: 600;
-      line-height: 1.15;
-      letter-spacing: -0.01em;
-      color: var(--color-ink);
-      font-variant-numeric: tabular-nums;
-      overflow-wrap: anywhere;
-    }
-    .kpi-unit {
-      font-family: var(--font-text);
-      font-size: 12.5px;
-      font-weight: 600;
-      letter-spacing: 0;
-      color: var(--color-ink-subtle);
-      white-space: nowrap;
-    }
-    .kpi-sub {
-      margin: 4px 0 0;
-      font-size: 12px;
-      line-height: 1.4;
-      color: var(--color-ink-subtle);
-    }
-    .kpi-foot {
-      margin-top: auto;
-      padding-top: 12px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 30px;
-    }
-    .kpi-note { font-size: 11.5px; color: var(--color-ink-tertiary); white-space: nowrap; }
-    .spark {
-      width: 66px;
-      height: 26px;
-      margin-left: auto;
-      flex: none;
-      color: var(--color-primary);
-      overflow: visible;
-    }
-    .kpi-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--color-primary);
-      text-decoration: none;
-    }
-    .kpi-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 
     /* ── Panels ─────────────────────────────────────────────────────── */
     .panel {
@@ -533,28 +436,14 @@ type Metric = 'revenue' | 'sales';
       100% { background-position: -200% 0; }
     }
 
-    /* 900–1279px: 6-track grid — three KPIs on the first row (2/6 each),
-       the last two split the second row evenly (3/6 each). */
-    @media (min-width: 900px) and (max-width: 1279px) {
-      .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-      .kpi-grid > .kpi { grid-column: span 2; }
-      .kpi-grid > .kpi:nth-child(n + 4) { grid-column: span 3; }
-    }
-    @media (max-width: 899px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .kpi-grid > .kpi:last-child { grid-column: span 2; }
-    }
     @media (max-width: 579px) {
-      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
-      .kpi-grid > .kpi:last-child { grid-column: auto; }
       .panel { padding: 16px; }
       .chart { height: 240px; }
       .empty--chart { height: 240px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .sk, .icon-btn.is-spinning svg { animation: none; }
-      .chart, .kpi, .seg-btn, .icon-btn, .panel-link svg { transition: none; }
-      .kpi.card-hover:hover { transform: none; }
+      .chart, .seg-btn, .icon-btn, .panel-link svg { transition: none; }
     }
   `,
   template: `
@@ -619,15 +508,6 @@ type Metric = 'revenue' | 'sales';
 
     @if (!ready()) {
       <div aria-hidden="true">
-        <div class="kpi-grid">
-          @for (i of skeletonCards; track i) {
-            <div class="card kpi skeleton">
-              <span class="sk sk-label"></span>
-              <span class="sk sk-value"></span>
-              <span class="sk sk-line"></span>
-            </div>
-          }
-        </div>
         <div class="mt-4 grid gap-4 lg:grid-cols-3">
           <div class="card panel skeleton lg:col-span-2">
             <span class="sk sk-title"></span>
@@ -641,132 +521,6 @@ type Metric = 'revenue' | 'sales';
       </div>
       <span class="sr-only" role="status">Chargement du tableau de bord…</span>
     } @else {
-      <section class="kpi-grid" aria-label="Indicateurs du jour">
-        <article class="card card-hover kpi" data-reveal>
-          <div class="kpi-head">
-            <p class="kpi-label">CA aujourd'hui</p>
-            <span class="kpi-icon kpi-icon--gold" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 17l6-6 4 4 8-8" />
-                <path d="M14 7h7v7" />
-              </svg>
-            </span>
-          </div>
-          <p class="kpi-value" data-kpi="revenue">{{ summary()?.revenueToday | appMoney }}</p>
-          <p class="kpi-sub">dont {{ summary()?.discountsToday | appMoney }} de remises</p>
-          <div class="kpi-foot">
-            <app-delta-badge [delta]="revenueDelta()" />
-            <span class="kpi-note">vs hier</span>
-            @if (hasSpark(sparkRevenue())) {
-              <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-                <path [attr.d]="sparklinePath(sparkRevenue())" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-              </svg>
-            }
-          </div>
-        </article>
-
-        <article class="card card-hover kpi" data-reveal>
-          <div class="kpi-head">
-            <p class="kpi-label">Ventes du jour</p>
-            <span class="kpi-icon kpi-icon--blue" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                <path d="M3 6h18" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </svg>
-            </span>
-          </div>
-          <p class="kpi-value" data-kpi="sales">{{ summary()?.completedSalesToday ?? 0 }}</p>
-          <p class="kpi-sub">
-            {{ summary()?.cancelledSalesToday ?? 0 }} annulée(s) aujourd'hui
-          </p>
-          <div class="kpi-foot">
-            <app-delta-badge [delta]="salesDelta()" />
-            <span class="kpi-note">vs hier</span>
-            @if (hasSpark(sparkSales())) {
-              <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-                <path [attr.d]="sparklinePath(sparkSales())" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-              </svg>
-            }
-          </div>
-        </article>
-
-        <article class="card card-hover kpi" data-reveal>
-          <div class="kpi-head">
-            <p class="kpi-label">Panier moyen</p>
-            <span class="kpi-icon kpi-icon--blue" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />
-                <circle cx="7" cy="7" r="1.5" />
-              </svg>
-            </span>
-          </div>
-          <p class="kpi-value" data-kpi="ticket">{{ summary()?.averageTicket | appMoney }}</p>
-          <p class="kpi-sub">par vente terminée aujourd'hui</p>
-          <div class="kpi-foot">
-            <app-delta-badge [delta]="ticketDelta()" />
-            <span class="kpi-note">vs hier</span>
-            @if (hasSpark(sparkTicket())) {
-              <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-                <path [attr.d]="sparklinePath(sparkTicket())" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-              </svg>
-            }
-          </div>
-        </article>
-
-        <article class="card card-hover kpi" data-reveal>
-          <div class="kpi-head">
-            <p class="kpi-label">Remises du jour</p>
-            <span class="kpi-icon kpi-icon--gold" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 5 5 19" />
-                <circle cx="6.5" cy="6.5" r="2.5" />
-                <circle cx="17.5" cy="17.5" r="2.5" />
-              </svg>
-            </span>
-          </div>
-          <p class="kpi-value" data-kpi="discounts">{{ summary()?.discountsToday | appMoney }}</p>
-          <p class="kpi-sub">{{ discountShareLabel() }}</p>
-          <div class="kpi-foot">
-            <app-delta-badge [delta]="discountsDelta()" />
-            <span class="kpi-note">vs hier</span>
-            @if (hasSpark(sparkDiscounts())) {
-              <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-                <path [attr.d]="sparklinePath(sparkDiscounts())" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-              </svg>
-            }
-          </div>
-        </article>
-
-        <article class="card card-hover kpi" data-reveal>
-          <div class="kpi-head">
-            <p class="kpi-label">Stock faible</p>
-            <span class="kpi-icon kpi-icon--warn" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-                <path d="M12 9v4M12 17h.01" />
-              </svg>
-            </span>
-          </div>
-          <p class="kpi-value">{{ lowStockTotal() }} <span class="kpi-unit">variante{{ lowStockTotal() > 1 ? 's' : '' }}</span></p>
-          <p class="kpi-sub">
-            @if (ruptureCount() > 0) {
-              dont {{ ruptureCount() }} en rupture
-            } @else {
-              seuil d'alerte : {{ threshold() }} unité(s)
-            }
-          </p>
-          <div class="kpi-foot">
-            <a class="kpi-link" routerLink="/products">
-              Voir le catalogue
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </a>
-          </div>
-        </article>
-      </section>
-
       <div class="mt-4 grid gap-4 lg:grid-cols-3">
         <section class="card panel lg:col-span-2" data-reveal aria-labelledby="dash-daily-title">
           <div class="panel-head">
@@ -944,7 +698,7 @@ type Metric = 'revenue' | 'sales';
             @if (lowStockTotal() > lowStockTop().length) {
               <p class="small-muted mt-2 mb-0">+ {{ lowStockTotal() - lowStockTop().length }} autre(s) variante(s) sous le seuil</p>
             }
-            <a class="panel-link" routerLink="/products">
+            <a class="panel-link" routerLink="/products" [queryParams]="{ lowStock: true }">
               Ouvrir le catalogue
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h14M13 6l6 6-6 6" />
@@ -971,13 +725,10 @@ export class DashboardPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly periodOptions = [7, 14, 30] as const;
-  readonly skeletonCards = [1, 2, 3, 4, 5];
-  protected readonly sparklinePath = sparklinePath;
 
   readonly days = signal<number>(14);
   readonly metric = signal<Metric>('revenue');
 
-  readonly summary = signal<TodaySummary | null>(null);
   readonly dailyRaw = signal<{ days: number; points: DailyPoint[] } | null>(null);
   readonly monthly = signal<MonthlyPoint[]>([]);
   readonly topProducts = signal<TopProduct[]>([]);
@@ -1023,10 +774,8 @@ export class DashboardPage {
     }
   }
 
-  /** Store timezone (from today summary, then store config). */
-  readonly timeZone = computed(
-    () => this.safeZone(this.summary()?.timeZone) ?? this.safeZone(this.configStore.current()?.timeZone),
-  );
+  /** Store timezone (from store config, defaulting to the browser zone). */
+  readonly timeZone = computed(() => this.safeZone(this.configStore.current()?.timeZone));
 
   readonly todayLabel = computed(() => {
     const tz = this.timeZone();
@@ -1116,69 +865,6 @@ export class DashboardPage {
   readonly monthlyDelta = computed(() => pctChange(this.monthlyTotal(), this.monthlyPrevTotal()));
   readonly hasMonthlyData = computed(() => this.monthlyCurrent().some((m) => m.revenue > 0));
 
-  /** Yesterday's zero-filled bucket — the KPI comparison base. */
-  readonly yesterday = computed<DaySeriesPoint | null>(() => {
-    const series = this.dailySeries();
-    return series.length >= 2 ? series[series.length - 2] : null;
-  });
-
-  /** Today vs yesterday: no-data days read as neutral "—", never "0 %". */
-  private dayOverDay(current: number, previous: number): number | null {
-    if (current === 0 && previous === 0) return null;
-    return pctChange(current, previous);
-  }
-
-  readonly revenueDelta = computed(() => {
-    const s = this.summary();
-    const y = this.yesterday();
-    if (!s || !y) return null;
-    return this.dayOverDay(Number(s.revenueToday) || 0, y.revenue);
-  });
-
-  readonly salesDelta = computed(() => {
-    const s = this.summary();
-    const y = this.yesterday();
-    if (!s || !y) return null;
-    return this.dayOverDay(Number(s.completedSalesToday) || 0, y.sales);
-  });
-
-  readonly ticketDelta = computed(() => {
-    const s = this.summary();
-    const y = this.yesterday();
-    if (!s || !y) return null;
-    const prevTicket = y.sales > 0 ? y.revenue / y.sales : 0;
-    return this.dayOverDay(Number(s.averageTicket) || 0, prevTicket);
-  });
-
-  readonly discountsDelta = computed(() => {
-    const s = this.summary();
-    const y = this.yesterday();
-    if (!s || !y) return null;
-    return this.dayOverDay(Number(s.discountsToday) || 0, y.discounts);
-  });
-
-  readonly discountShareLabel = computed(() => {
-    const s = this.summary();
-    const revenue = Number(s?.revenueToday) || 0;
-    const discounts = Number(s?.discountsToday) || 0;
-    const pct = revenue > 0 ? (discounts / revenue) * 100 : 0;
-    const formatted = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(pct);
-    return `${formatted} % du CA du jour`;
-  });
-
-  private readonly last7 = computed(() => this.dailySeries().slice(-7));
-  readonly sparkRevenue = computed(() => this.last7().map((d) => d.revenue));
-  readonly sparkSales = computed(() => this.last7().map((d) => d.sales));
-  readonly sparkTicket = computed(() =>
-    this.last7().map((d) => (d.sales > 0 ? d.revenue / d.sales : 0)),
-  );
-  readonly sparkDiscounts = computed(() => this.last7().map((d) => d.discounts));
-
-  /** A flat zero series would render as a stray dash — hide it instead. */
-  hasSpark(values: number[]): boolean {
-    return values.some((v) => v > 0);
-  }
-
   readonly threshold = computed(() => {
     const t = this.configStore.current()?.lowStockThreshold;
     return typeof t === 'number' && t > 0 ? t : 3;
@@ -1191,7 +877,6 @@ export class DashboardPage {
   );
 
   readonly lowStockTop = computed(() => this.lowStockSorted().slice(0, 6));
-  readonly ruptureCount = computed(() => this.lowStock().filter((i) => i.stockQuantity <= 0).length);
 
   private readonly maxUnits = computed(() =>
     Math.max(1, ...this.topProducts().map((p) => Number(p.unitsSold) || 0)),
@@ -1438,46 +1123,6 @@ export class DashboardPage {
       onCleanup(() => anim.kill());
     });
 
-    // KPI count-up from 0 on each fresh summary (skipped when motion is reduced).
-    afterRenderEffect((onCleanup) => {
-      if (!this.ready()) return;
-      const s = this.summary();
-      if (!s || prefersReducedMotion()) return;
-      const currency = this.currency();
-      const root = this.host.nativeElement;
-      const nodes = Array.from(root.querySelectorAll<HTMLElement>('[data-kpi]'));
-      if (!nodes.length) return;
-      const intFmt = new Intl.NumberFormat('fr-FR');
-      const targets: Record<string, { value: number; text: (v: number) => string }> = {
-        revenue: { value: Number(s.revenueToday) || 0, text: (v) => formatMoney(v, currency) },
-        sales: { value: Number(s.completedSalesToday) || 0, text: (v) => intFmt.format(Math.round(v)) },
-        ticket: { value: Number(s.averageTicket) || 0, text: (v) => formatMoney(v, currency) },
-        discounts: { value: Number(s.discountsToday) || 0, text: (v) => formatMoney(v, currency) },
-      };
-      const tweens: gsap.core.Tween[] = [];
-      for (const node of nodes) {
-        const key = node.dataset['kpi'];
-        const target = key ? targets[key] : undefined;
-        if (!target) continue;
-        const proxy = { value: 0 };
-        node.textContent = target.text(0);
-        tweens.push(
-          gsap.to(proxy, {
-            value: target.value,
-            duration: 0.8,
-            ease: 'power2.out',
-            onUpdate: () => {
-              node.textContent = target.text(proxy.value);
-            },
-            onComplete: () => {
-              node.textContent = target.text(target.value);
-            },
-          }),
-        );
-      }
-      onCleanup(() => tweens.forEach((t) => t.kill()));
-    });
-
     // Top-product bars grow from the left when the ranking renders/updates.
     afterRenderEffect((onCleanup) => {
       if (!this.ready()) return;
@@ -1501,9 +1146,8 @@ export class DashboardPage {
   }
 
   private loadAll(initial: boolean): void {
-    if (initial) this.initialPending = 5;
+    if (initial) this.initialPending = 4;
     this.failed.set(false);
-    this.fetchSummary(initial);
     this.fetchDaily(initial, this.days());
     this.fetchMonthly(initial);
     this.fetchTopProducts(initial);
@@ -1528,20 +1172,6 @@ export class DashboardPage {
       this.initialPending = Math.max(0, this.initialPending - 1);
       if (this.initialPending === 0) this.ready.set(true);
     }
-  }
-
-  private fetchSummary(initial: boolean): void {
-    this.start();
-    this.api
-      .summary()
-      .pipe(finalize(() => this.stopLoading()))
-      .subscribe({
-        next: (v) => {
-          this.summary.set(v);
-          this.done(initial, true);
-        },
-        error: () => this.done(initial, false),
-      });
   }
 
   private fetchDaily(initial: boolean, days: number): void {

@@ -249,9 +249,12 @@ export class HistoryPage {
   async cancel(s: SaleSummaryView): Promise<void> {
     const reason = await this.reasonService.open({
       title: `Annuler la vente ${s.saleNumber} ?`,
-      message: 'Le stock sera restauré et la vente sera marquée annulée.',
+      message: 'Le stock sera restauré et la vente sera marquée annulée. Cette action est définitive.',
       label: "Motif d'annulation",
       confirmLabel: 'Annuler la vente',
+      cancelLabel: 'Retour',
+      danger: true,
+      placeholder: 'Ex. erreur de saisie, retour client…',
     });
     if (!reason) return;
     this.api.cancel(s.id, reason).subscribe({

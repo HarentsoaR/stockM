@@ -25,9 +25,13 @@ export interface InventoryItemView {
   colorName: string;
   sizeLabel: string;
   imagePath: string;
+  /** Optional colour-specific picture; null means use the product picture. */
+  variantImagePath: string | null;
   price: number;
   stockQuantity: number;
   isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** One immutable stock-movement journal row. */

@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -31,7 +32,8 @@ public class AuditLogController {
     @Operation(summary = "Recent audit entries (ADMIN only, newest first)")
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public PageResponse<AuditLogView> list(Pageable pageable) {
-        return auditLogService.page(PageUtils.sanitize(pageable));
+    public PageResponse<AuditLogView> list(Pageable pageable,
+                                           @RequestParam(required = false) String search) {
+        return auditLogService.page(PageUtils.sanitize(pageable), search);
     }
 }

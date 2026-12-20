@@ -8,6 +8,7 @@ import com.store.management.inventory.MovementType;
 import com.store.management.inventory.StockMovement;
 import com.store.management.inventory.dto.InventoryDtos.InventoryItemView;
 import com.store.management.common.pagination.PageResponse;
+import com.store.management.common.search.IndexedSearchService;
 import com.store.management.common.pagination.PageUtils;
 import com.store.management.products.ProductVariant;
 import com.store.management.products.repository.ProductVariantRepository;
@@ -76,6 +77,7 @@ public class SaleService {
     private final SettingsService settingsService;
     private final AuditLogService auditLogService;
     private final JdbcTemplate jdbc;
+    private final IndexedSearchService indexedSearch;
 
     public SaleService(SaleRepository saleRepository,
                        ProductVariantRepository variantRepository,
@@ -84,7 +86,8 @@ public class SaleService {
                        InventoryService inventoryService,
                        SettingsService settingsService,
                        AuditLogService auditLogService,
-                       JdbcTemplate jdbc) {
+                       JdbcTemplate jdbc,
+                       IndexedSearchService indexedSearch) {
         this.saleRepository = saleRepository;
         this.variantRepository = variantRepository;
         this.movementRepository = movementRepository;
@@ -93,7 +96,13 @@ public class SaleService {
         this.settingsService = settingsService;
         this.auditLogService = auditLogService;
         this.jdbc = jdbc;
+        this.indexedSearch = indexedSearch;
     }
+
+    private static final java.util.List<String> SALE_SEARCH_FIELDS = java.util.List.of(
+            "saleNumber", "cashier.username", "cashier.displayName",
+            "items.productName", "items.reference", "items.categoryName",
+            "items.modelName", "items.color", "items.size");
 
     /* --------------- Sale catalog for the POS screen (Step 18) ------------ */
 
@@ -107,8 +116,13 @@ public class SaleService {
                     org.springframework.data.domain.Sort.by(
                             org.springframework.data.domain.Sort.Direction.ASC, "product.name", "reference"));
         }
+        java.util.Set<UUID> matchingIds = indexedSearch.matchingIds(
+                ProductVariant.class, search, InventoryService.VARIANT_SEARCH_FIELDS);
+        Specification<ProductVariant> searchSpec = matchingIds != null
+                ? VariantSpecs.idIn(matchingIds)
+                : VariantSpecs.nameOrReferenceLike(search);
         Page<ProductVariant> page = variantRepository.findAll(
-                Specification.where(VariantSpecs.nameOrReferenceLike(search))
+                searchSpec
                         .and(VariantSpecs.categoryId(categoryId))
                         .and(VariantSpecs.modelId(modelId))
                         .and(VariantSpecs.colorId(colorId))
@@ -381,8 +395,13 @@ public class SaleService {
                     org.springframework.data.domain.Sort.by(
                             org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
         }
+        java.util.Set<UUID> matchingSaleIds = indexedSearch.matchingIds(
+                Sale.class, saleNumberLike, SALE_SEARCH_FIELDS);
+        Specification<Sale> saleSearchSpec = matchingSaleIds != null
+                ? SaleSpecs.idIn(matchingSaleIds)
+                : SaleSpecs.saleNumberLike(saleNumberLike);
         Specification<Sale> spec = SaleSpecs.all()
-                .and(SaleSpecs.saleNumberLike(saleNumberLike))
+                .and(saleSearchSpec)
                 .and(SaleSpecs.createdAtFrom(dateFrom))
                 .and(SaleSpecs.createdAtTo(dateTo))
                 .and(SaleSpecs.cashierId(cashierId))

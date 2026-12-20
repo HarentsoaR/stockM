@@ -175,8 +175,11 @@ interface CartChange {
                   ×{{ inCartQty().get(item.variantId) }}
                 </span>
               }
-              @if (item.imagePath) {
-                <img [src]="productsApi.imageUrl(item.productId, item.imagePath)" class="h-28 w-full rounded-lg object-cover" alt="" />
+              @if (item.variantImagePath || item.imagePath) {
+                <img [src]="item.variantImagePath
+                       ? productsApi.variantImageUrl(item.variantId, item.variantImagePath)
+                       : productsApi.imageUrl(item.productId, item.imagePath)"
+                     class="h-28 w-full rounded-lg object-cover" alt="" />
               } @else {
                 <span class="grid h-28 w-full place-items-center rounded-lg bg-surface-2">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink-tertiary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

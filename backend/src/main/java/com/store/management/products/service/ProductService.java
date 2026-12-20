@@ -1,6 +1,7 @@
 package com.store.management.products.service;
 
 import com.store.management.common.pagination.PageResponse;
+import com.store.management.common.search.IndexedSearchService;
 import com.store.management.common.exception.BusinessException;
 import com.store.management.common.exception.ResourceNotFoundException;
 import com.store.management.common.pagination.PageUtils;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -43,16 +45,22 @@ public class ProductService {
     private final ProductModelRepository productModelRepository;
     private final ProductVariantRepository productVariantRepository;
     private final ProductCategoryRepository productCategoryRepository;
+    private final IndexedSearchService indexedSearch;
 
     public ProductService(ProductRepository productRepository,
                           ProductModelRepository productModelRepository,
                           ProductVariantRepository productVariantRepository,
-                          ProductCategoryRepository productCategoryRepository) {
+                          ProductCategoryRepository productCategoryRepository,
+                          IndexedSearchService indexedSearch) {
         this.productRepository = productRepository;
         this.productModelRepository = productModelRepository;
         this.productVariantRepository = productVariantRepository;
         this.productCategoryRepository = productCategoryRepository;
+        this.indexedSearch = indexedSearch;
     }
+
+    private static final List<String> SEARCH_FIELDS = List.of(
+            "name", "description", "category.code", "category.name", "model.name");
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummaryView> search(
@@ -63,9 +71,13 @@ public class ProductService {
             effectivePageable = PageRequest.of(effectivePageable.getPageNumber(),
                     effectivePageable.getPageSize(), Sort.by(Sort.Direction.ASC, "name"));
         }
+        Set<UUID> matchingIds = indexedSearch.matchingIds(Product.class, search, SEARCH_FIELDS);
+        Specification<Product> searchSpec = matchingIds != null
+                ? ProductSpecs.idIn(matchingIds)
+                : ProductSpecs.nameLike(search);
         Page<Product> page = productRepository.findAll(
                 Specification
-                        .where(ProductSpecs.nameLike(search))
+                        .where(searchSpec)
                         .and(ProductSpecs.categoryId(categoryId))
                         .and(ProductSpecs.modelId(modelId))
                         .and(ProductSpecs.isActive(isActive)),
@@ -86,6 +98,7 @@ public class ProductService {
                     agg == null ? 0 : agg.getTotalStock(),
                     agg == null ? null : agg.getMinPrice(),
                     agg == null ? null : agg.getMaxPrice(),
+                    product.getCreatedAt(),
                     product.getUpdatedAt());
         });
     }

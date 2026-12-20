@@ -45,12 +45,14 @@ public class SettingsService {
     public record SettingsView(
             String storeName, String address, String phone, String email,
             String currency, String timeZone, String receiptFooter,
-            int lowStockThreshold, int maxDiscountPercent) {
+            int lowStockThreshold, int maxDiscountPercent,
+            java.time.Instant createdAt, java.time.Instant updatedAt) {
 
         public static SettingsView from(StoreSettings s) {
             return new SettingsView(s.getStoreName(), s.getAddress(), s.getPhone(),
                     s.getEmail(), s.getCurrency(), s.getTimeZone(), s.getReceiptFooter(),
-                    s.getLowStockThreshold(), s.getMaxDiscountPercent());
+                    s.getLowStockThreshold(), s.getMaxDiscountPercent(),
+                    s.getCreatedAt(), s.getUpdatedAt());
         }
     }
 
@@ -58,12 +60,13 @@ public class SettingsService {
     public record ConfigView(
             String storeName, String address, String phone, String email,
             String currency, String receiptFooter, String timeZone,
-            int lowStockThreshold) {
+            int lowStockThreshold,
+            java.time.Instant createdAt, java.time.Instant updatedAt) {
 
         public static ConfigView from(StoreSettings s) {
             return new ConfigView(s.getStoreName(), s.getAddress(), s.getPhone(),
                     s.getEmail(), s.getCurrency(), s.getReceiptFooter(), s.getTimeZone(),
-                    s.getLowStockThreshold());
+                    s.getLowStockThreshold(), s.getCreatedAt(), s.getUpdatedAt());
         }
     }
 

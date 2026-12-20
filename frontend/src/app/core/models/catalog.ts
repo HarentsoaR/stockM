@@ -13,6 +13,7 @@ export interface CategoryView {
   isActive: boolean;
   sortOrder: number;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface CategoryCreateRequest {
@@ -31,6 +32,7 @@ export interface ModelView {
   name: string;
   isActive: boolean;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface ModelCreateRequest {
@@ -43,6 +45,7 @@ export interface ColorView {
   name: string;
   isActive: boolean;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface ColorCreateRequest {
@@ -56,6 +59,7 @@ export interface SizeView {
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface SizeCreateRequest {
@@ -76,6 +80,7 @@ export interface ProductSummaryView {
   totalStock: number;
   minPrice: number;
   maxPrice: number;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -124,8 +129,10 @@ export interface VariantView {
   size: string;
   reference: string;
   price: number;
+  imagePath?: string | null;
   stockQuantity: number;
   isActive: boolean;
+  createdAt: string;
   updatedAt: string;
 }
 

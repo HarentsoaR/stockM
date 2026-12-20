@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -69,6 +69,45 @@ interface ProductGroup {
     .group-row { background: var(--color-surface-2); }
     .group-row td { padding-top: 10px; padding-bottom: 10px; }
     .variant-row:hover { background: var(--color-surface-2); }
+
+    /* Keep the table off the card corners — especially the product image,
+       the price and the « Ajouter une variante » pill. */
+    .catalogue-table-wrap {
+      padding-inline: 12px;
+    }
+
+    /* The product picture is the fallback; each variant can carry the
+       colour-specific photo that customers actually shop by. */
+    .variant-thumb {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-surface-2);
+      overflow: hidden;
+    }
+    .variant-thumb img {
+      width: 100%;
+      height: 100%;
+      padding: 2px;
+      object-fit: contain;
+    }
+    .variant-thumb--empty {
+      border-style: dashed;
+      color: var(--color-ink-tertiary);
+      font-size: 11px;
+    }
+    .variant-thumb--lg {
+      width: 56px;
+      height: 56px;
+    }
+    .variant-image-field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
     /* Row actions are icon-first: the label lives in the tooltip, so the
        table stays scannable. .icon-action and .row-actions are the shared
@@ -184,44 +223,47 @@ interface ProductGroup {
       tbody tr > td { display: block; padding: 0; min-width: 0; }
 
       tbody tr.group-row {
-        grid-template-columns: 48px minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         column-gap: 12px;
         row-gap: 8px;
         padding: 12px 0 10px;
-      }
-      .group-row .c-img {
-        grid-column: 1;
-        grid-row: 1 / span 2;
-        align-self: start;
-        padding-top: 2px;
-      }
-      .group-row .c-img img,
-      .group-row .c-img > span {
-        width: 48px;
-        height: 48px;
         border-radius: 10px;
       }
-      .group-row .c-img img { padding: 2px; }
-      .group-row .c-name { grid-column: 2; grid-row: 1; }
-      .group-row .c-stock { grid-column: 3; grid-row: 1; justify-self: end; }
-      .group-row .c-actions { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
+      .group-row .c-img { display: none; }
+      .group-row .c-name { grid-column: 1; grid-row: 1; }
+      .group-row .c-stock { grid-column: 2; grid-row: 1; justify-self: end; }
+      .group-row .c-actions { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
       .group-row .c-color, .group-row .c-price { display: none; }
       .group-row .text-action { min-height: 34px; padding: 6px 12px; }
 
       tbody tr.variant-row {
-        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-columns: 42px minmax(0, 1fr) auto auto;
         column-gap: 10px;
-        row-gap: 2px;
+        row-gap: 4px;
         padding: 9px 0 7px;
       }
-      .variant-row .c-img, .variant-row .c-color { display: none; }
-      .variant-row .c-name { grid-column: 1; grid-row: 1; }
-      .variant-row .c-stock { grid-column: 2; grid-row: 1; justify-self: end; }
-      .variant-row .c-price { grid-column: 3; grid-row: 1; justify-self: end; }
-      .variant-row .c-actions { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+      .variant-row .c-img {
+        display: block;
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        align-self: start;
+      }
+      .variant-row .c-img .variant-thumb {
+        width: 42px;
+        height: 42px;
+      }
+      .variant-row .c-color { display: none; }
+      .variant-row .c-name { grid-column: 2; grid-row: 1; }
+      .variant-row .c-stock { grid-column: 3; grid-row: 1; justify-self: end; }
+      .variant-row .c-price { grid-column: 4; grid-row: 1; justify-self: end; }
+      .variant-row .c-actions { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
 
       .row-actions { gap: 4px; }
       .row-actions .icon-action { width: 38px; height: 38px; border-radius: 10px; }
+    }
+
+    @media (max-width: 1023px) {
+      .catalogue-table-wrap { padding-inline: 12px; }
     }
 
     .group-title { font-weight: 700; color: var(--color-ink); text-decoration: none; }
@@ -461,30 +503,23 @@ interface ProductGroup {
         </div>
       </form>
 
-      <div class="mt-4">
+      <div class="catalogue-table-wrap mt-4">
         <table class="w-full text-sm">
           <thead>
             <tr class="text-left text-[12px] text-ink-tertiary">
-              <th class="w-12 py-2 pl-1 pr-2"><span class="sr-only">Image</span></th>
+              <th class="w-14 py-2 pl-2 pr-3"><span class="sr-only">Photo</span></th>
               <th class="py-2 pr-3">Produit / référence</th>
               <th class="py-2 pr-3">Couleur / taille</th>
               <th class="py-2 pr-3">Stock</th>
               <th class="w-40 py-2 pr-3 text-right">Prix</th>
-              <th class="w-[168px] py-2 pl-1"><span class="sr-only">Actions</span></th>
+              <th class="w-[168px] py-2 pl-2 pr-2"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             @for (group of groups(); track group.productId) {
               <!-- Product header — the product name links to its sheet. -->
               <tr class="group-row border-t border-hairline">
-                <td class="c-img py-2 pl-1 pr-2">
-                  @if (group.imagePath) {
-                    <img [src]="productsApi.imageUrl(group.productId, group.imagePath)"
-                         class="h-11 w-11 rounded-lg border border-hairline bg-surface-2 object-contain" alt="" />
-                  } @else {
-                    <span class="grid h-11 w-11 place-items-center rounded-lg border border-dashed border-hairline-strong bg-surface-2 text-[10px] text-ink-tertiary">—</span>
-                  }
-                </td>
+                <td class="c-img py-2 pl-2 pr-3"></td>
                 <td class="c-name py-2 pr-2 sm:pr-3">
                   <a [routerLink]="['/products', group.productId]" class="group-title">{{ group.productName }}</a>
                   <div class="text-[12px] text-ink-tertiary">
@@ -503,7 +538,7 @@ interface ProductGroup {
                     {{ group.minPrice | appMoney }} – {{ group.maxPrice | appMoney }}
                   }
                 </td>
-                <td class="c-actions py-2 pl-1 text-right">
+                <td class="c-actions py-2 pl-2 pr-2 text-right">
                   <div class="row-actions">
                     @if (canWrite()) {
                       <button type="button" class="text-action" (click)="openAdd(group)"
@@ -520,12 +555,21 @@ interface ProductGroup {
                 </td>
               </tr>
 
-              <!-- Variants: direct icon actions; on tablet/phone widths the
-                   two low-frequency ones (Historique, Archiver/Restaurer)
-                   fold behind a « Plus » menu. -->
+              <!-- Variants: the colour-specific picture leads the row; on
+                   tablet/phone widths the two low-frequency actions
+                   (Historique, Archiver/Restaurer) fold behind a « Plus »
+                   menu. -->
               @for (item of group.variants; track item.variantId) {
                 <tr class="variant-row border-t border-hairline" [class.opacity-60]="!item.isActive">
-                  <td class="c-img py-2 pl-1 pr-2"></td>
+                  <td class="c-img py-2 pl-2 pr-3">
+                    @if (variantImageSrc(item); as src) {
+                      <span class="variant-thumb">
+                        <img [src]="src" alt="" />
+                      </span>
+                    } @else {
+                      <span class="variant-thumb variant-thumb--empty" aria-hidden="true">—</span>
+                    }
+                  </td>
                   <td class="c-name py-2 pr-2 sm:pr-3">
                     <span class="font-mono-refs">{{ item.reference }}</span>
                     @if (!item.isActive) { <span class="ml-2 text-[11px] text-ink-tertiary">archivé</span> }
@@ -548,17 +592,15 @@ interface ProductGroup {
                   <td class="c-price whitespace-nowrap py-2 pr-3 text-right text-ink-muted">
                     {{ item.price | appMoney }}
                   </td>
-                  <td class="c-actions py-2 pl-1 text-right">
+                  <td class="c-actions py-2 pl-2 pr-2 text-right">
                     <div class="row-actions">
                       @if (canWrite()) {
                         <button type="button" class="icon-action" (click)="openStockIn(item)"
                                 data-tip="Entrée de stock" aria-haspopup="dialog"
                                 [attr.aria-label]="'Entrée de stock pour ' + item.reference">
                           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 3v12" />
-                            <path d="m7 10 5 5 5-5" />
-                            <path d="M5 21h14" />
+                               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 5v14M5 12h14" />
                           </svg>
                         </button>
                         <button type="button" class="icon-action" (click)="openEdit(item)"
@@ -683,14 +725,14 @@ interface ProductGroup {
 
     <!-- ── Add variant dialog ──────────────────────────────────────────── -->
     @if (addTarget(); as group) {
-      <dialog class="action-dialog" data-add-variant aria-label="Nouvelle variante" (close)="addTarget.set(null)" (click)="onDialogBackdrop($event)">
+      <dialog class="action-dialog" data-add-variant aria-label="Nouvelle variante" (close)="closeAdd()" (click)="onDialogBackdrop($event)">
         <div class="dialog-card">
           <div class="dialog-head">
             <div>
               <h2 class="dialog-title">Nouvelle variante</h2>
               <p class="dialog-sub">{{ group.productName }} · {{ group.categoryName }} / {{ group.modelName }}</p>
             </div>
-            <button type="button" class="icon-action dialog-close" (click)="addTarget.set(null)"
+            <button type="button" class="icon-action dialog-close" (click)="closeAdd()"
                     aria-label="Fermer" data-tip="Fermer">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -719,6 +761,42 @@ interface ProductGroup {
               <span class="field-label">Référence <span class="field-opt">(unique)</span></span>
               <input formControlName="reference" class="login-input" autofocus />
             </label>
+            <div class="field">
+              <span class="field-label">Photo de la variante <span class="field-opt">(optionnel)</span></span>
+              <div class="variant-image-field">
+                @if (addPreview(); as preview) {
+                  <span class="variant-thumb variant-thumb--lg"><img [src]="preview" alt="" /></span>
+                } @else {
+                  <span class="variant-thumb variant-thumb--lg variant-thumb--empty" aria-hidden="true">—</span>
+                }
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" class="icon-action icon-action--framed" (click)="addImageFile.click()"
+                          data-tip="Choisir une photo" aria-label="Choisir une photo pour la variante">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <circle cx="9" cy="9" r="2" />
+                      <path d="m21 15-4.5-4.5L7 21" />
+                    </svg>
+                  </button>
+                  @if (addPreview()) {
+                    <button type="button" class="icon-action icon-action--danger" (click)="clearAddImage()"
+                            data-tip="Retirer la photo" aria-label="Retirer la photo de la variante">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                        <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" />
+                        <path d="M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
+                  }
+                </div>
+              </div>
+              <p class="field-hint">La photo de la couleur ; la photo produit sert de secours.</p>
+              <input #addImageFile type="file" class="hidden" accept="image/jpeg,image/png,image/webp"
+                     (change)="onAddImage($event)" />
+            </div>
             <div class="field-row">
               <label class="field">
                 <span class="field-label">Prix</span>
@@ -730,7 +808,7 @@ interface ProductGroup {
               </label>
             </div>
             <div class="dialog-actions">
-              <button type="button" class="btn-quiet" (click)="addTarget.set(null)">Annuler</button>
+              <button type="button" class="btn-quiet" (click)="closeAdd()">Annuler</button>
               <button type="submit" class="btn-primary" [disabled]="savingVariant()">
                 {{ savingVariant() ? 'Création…' : 'Ajouter la variante' }}
               </button>
@@ -742,14 +820,14 @@ interface ProductGroup {
 
     <!-- ── Edit variant dialog ─────────────────────────────────────────── -->
     @if (editTarget(); as target) {
-      <dialog class="action-dialog" data-edit-variant aria-label="Modifier la variante" (close)="editTarget.set(null)" (click)="onDialogBackdrop($event)">
+      <dialog class="action-dialog" data-edit-variant aria-label="Modifier la variante" (close)="closeEdit()" (click)="onDialogBackdrop($event)">
         <div class="dialog-card">
           <div class="dialog-head">
             <div>
               <h2 class="dialog-title">Modifier la variante</h2>
               <p class="dialog-sub">{{ editProduct()?.name || target.productName }} · <span class="font-mono-refs">{{ target.reference }}</span></p>
             </div>
-            <button type="button" class="icon-action dialog-close" (click)="editTarget.set(null)"
+            <button type="button" class="icon-action dialog-close" (click)="closeEdit()"
                     aria-label="Fermer" data-tip="Fermer">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -778,12 +856,54 @@ interface ProductGroup {
               <span class="field-label">Référence <span class="field-opt">(unique)</span></span>
               <input formControlName="reference" class="login-input" autofocus />
             </label>
+            <div class="field">
+              <span class="field-label">Photo de la variante <span class="field-opt">(optionnel)</span></span>
+              <div class="variant-image-field">
+                @if (editImageSrc(); as src) {
+                  <span class="variant-thumb variant-thumb--lg"><img [src]="src" alt="" /></span>
+                } @else {
+                  <span class="variant-thumb variant-thumb--lg variant-thumb--empty" aria-hidden="true">—</span>
+                }
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" class="icon-action icon-action--framed" (click)="editImageFile.click()"
+                          data-tip="Choisir une photo" aria-label="Choisir une photo pour la variante">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <circle cx="9" cy="9" r="2" />
+                      <path d="m21 15-4.5-4.5L7 21" />
+                    </svg>
+                  </button>
+                  @if (editPreview() || (target.variantImagePath && !editRemoveImage())) {
+                    <button type="button" class="icon-action icon-action--danger" (click)="clearEditImage()"
+                            data-tip="Retirer la photo" aria-label="Retirer la photo de la variante">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                        <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" />
+                        <path d="M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
+                  }
+                </div>
+              </div>
+              <p class="field-hint">
+                @if (target.variantImagePath && !editRemoveImage()) {
+                  Photo propre à cette variante.
+                } @else {
+                  Photo produit utilisée par défaut.
+                }
+              </p>
+              <input #editImageFile type="file" class="hidden" accept="image/jpeg,image/png,image/webp"
+                     (change)="onEditImage($event)" />
+            </div>
             <label class="field">
               <span class="field-label">Prix</span>
               <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
             </label>
             <div class="dialog-actions">
-              <button type="button" class="btn-quiet" (click)="editTarget.set(null)">Annuler</button>
+              <button type="button" class="btn-quiet" (click)="closeEdit()">Annuler</button>
               <button type="submit" class="btn-primary" [disabled]="savingVariant()">
                 {{ savingVariant() ? 'Enregistrement…' : 'Enregistrer' }}
               </button>
@@ -940,6 +1060,7 @@ export class InventoryTable {
   private readonly auth = inject(AuthStore);
   private readonly config = inject(ConfigStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly route = inject(ActivatedRoute);
 
   readonly items = signal<InventoryItemView[]>([]);
   readonly page = signal(0);
@@ -965,8 +1086,13 @@ export class InventoryTable {
   /* ── Add / edit variant ─────────────────────────────────────────────── */
   readonly addTarget = signal<ProductGroup | null>(null);
   readonly addProduct = signal<ProductView | null>(null);
+  readonly addImage = signal<File | null>(null);
+  readonly addPreview = signal<string | null>(null);
   readonly editTarget = signal<InventoryItemView | null>(null);
   readonly editProduct = signal<ProductView | null>(null);
+  readonly editImage = signal<File | null>(null);
+  readonly editPreview = signal<string | null>(null);
+  readonly editRemoveImage = signal(false);
   readonly savingVariant = signal(false);
 
   readonly filterForm = this.fb.nonNullable.group({
@@ -1068,6 +1194,25 @@ export class InventoryTable {
   readonly editSizes = computed<SizeView[]>(() => this.sizesFor(this.editProduct()));
   readonly editSizeHint = computed(() => (this.editProduct()?.sizeSystem === 'NONE' ? '(aucune)' : ''));
 
+  /** Preview wins, then the variant's own photo, then the product fallback. */
+  readonly editImageSrc = computed(() => {
+    const preview = this.editPreview();
+    if (preview) return preview;
+    if (this.editRemoveImage()) return null;
+    const target = this.editTarget();
+    return target ? this.variantImageSrc(target) : null;
+  });
+
+  /** Colour-specific variant photo, falling back to the product picture. */
+  variantImageSrc(item: InventoryItemView): string | null {
+    if (item.variantImagePath) {
+      return this.productsApi.variantImageUrl(item.variantId, item.variantImagePath);
+    }
+    return item.imagePath
+      ? this.productsApi.imageUrl(item.productId, item.imagePath)
+      : null;
+  }
+
   /** Wire enums → French labels (display only). */
   typeLabel(type: string): string {
     return movementTypeLabel(type);
@@ -1084,6 +1229,11 @@ export class InventoryTable {
     this.catalogApi.colors().subscribe({ next: (v) => this.colors.set(v) });
     this.catalogApi.sizes('CLOTHING').subscribe({ next: (v) => this.allSizes.update((arr) => [...arr, ...v]) });
     this.catalogApi.sizes('SHOE').subscribe({ next: (v) => this.allSizes.update((arr) => [...arr, ...v]) });
+    // Deep link from the dashboard low-stock panel: preselect the filter
+    // before the first load so the list is already narrowed on arrival.
+    if (this.route.snapshot.queryParamMap.get('lowStock') === 'true') {
+      this.filterForm.controls.lowOnly.setValue(true);
+    }
     this.reload();
 
     const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
@@ -1331,9 +1481,68 @@ export class InventoryTable {
 
   /* ── Add / edit variant ─────────────────────────────────────────────── */
 
+  closeAdd(): void {
+    this.addTarget.set(null);
+    this.clearAddImage();
+  }
+
+  closeEdit(): void {
+    this.editTarget.set(null);
+    this.clearEditImage();
+  }
+
+  onAddImage(event: Event): void {
+    const file = this.pickImage(event);
+    if (!file) return;
+    this.revokeAddPreview();
+    this.addImage.set(file);
+    this.addPreview.set(URL.createObjectURL(file));
+  }
+
+  clearAddImage(): void {
+    this.revokeAddPreview();
+    this.addImage.set(null);
+    this.addPreview.set(null);
+  }
+
+  onEditImage(event: Event): void {
+    const file = this.pickImage(event);
+    if (!file) return;
+    this.revokeEditPreview();
+    this.editImage.set(file);
+    this.editPreview.set(URL.createObjectURL(file));
+    this.editRemoveImage.set(false);
+  }
+
+  clearEditImage(): void {
+    this.revokeEditPreview();
+    this.editImage.set(null);
+    this.editPreview.set(null);
+    this.editRemoveImage.set(this.editTarget()?.variantImagePath != null);
+  }
+
+  private pickImage(event: Event): File | null {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (!file || !this.validateImage(file)) return null;
+    return file;
+  }
+
+  private revokeAddPreview(): void {
+    const url = this.addPreview();
+    if (url) URL.revokeObjectURL(url);
+  }
+
+  private revokeEditPreview(): void {
+    const url = this.editPreview();
+    if (url) URL.revokeObjectURL(url);
+  }
+
   async openAdd(group: ProductGroup): Promise<void> {
     this.moreFor.set(null);
-    this.editTarget.set(null);
+    this.closeEdit();
+    this.clearAddImage();
     this.addTarget.set(group);
     this.addProduct.set(null);
     this.addForm.reset({ colorId: '', sizeId: '', reference: '', price: 0, quantity: 0 });
@@ -1347,6 +1556,7 @@ export class InventoryTable {
       this.toast.info('Référence et prix sont requis.');
       return;
     }
+    const image = this.addImage();
     this.savingVariant.set(true);
     try {
       const variant = await firstValueFrom(
@@ -1363,8 +1573,16 @@ export class InventoryTable {
           this.api.stockIn({ variantId: variant.id, movementType: 'INITIAL_ENTRY', quantity }),
         );
       }
-      this.toast.success('Variante ajoutée');
-      this.addTarget.set(null);
+      let imageSent = true;
+      if (image) {
+        try {
+          await firstValueFrom(this.productsApi.uploadVariantImage(variant.id, image));
+        } catch {
+          imageSent = false;
+        }
+      }
+      this.toast.success(imageSent ? 'Variante ajoutée' : 'Variante ajoutée — photo non envoyée');
+      this.closeAdd();
       this.reload();
     } catch (err: unknown) {
       this.toast.error(
@@ -1379,7 +1597,11 @@ export class InventoryTable {
 
   async openEdit(item: InventoryItemView): Promise<void> {
     this.moreFor.set(null);
-    this.addTarget.set(null);
+    this.closeAdd();
+    this.revokeEditPreview();
+    this.editImage.set(null);
+    this.editPreview.set(null);
+    this.editRemoveImage.set(false);
     const product = await this.loadProduct(item.productId);
     this.editProduct.set(product);
     const sizes = this.sizesFor(product);
@@ -1400,6 +1622,8 @@ export class InventoryTable {
       this.toast.info('Référence et prix sont requis.');
       return;
     }
+    const image = this.editImage();
+    const removeImage = this.editRemoveImage();
     this.savingVariant.set(true);
     try {
       await firstValueFrom(
@@ -1411,8 +1635,22 @@ export class InventoryTable {
           isActive: target.isActive,
         }),
       );
-      this.toast.success('Variante modifiée');
-      this.editTarget.set(null);
+      let imageSaved = true;
+      if (image) {
+        try {
+          await firstValueFrom(this.productsApi.uploadVariantImage(target.variantId, image));
+        } catch {
+          imageSaved = false;
+        }
+      } else if (removeImage) {
+        try {
+          await firstValueFrom(this.productsApi.deleteVariantImage(target.variantId));
+        } catch {
+          imageSaved = false;
+        }
+      }
+      this.toast.success(imageSaved ? 'Variante modifiée' : 'Variante modifiée — photo non mise à jour');
+      this.closeEdit();
       this.reload();
     } catch (err: unknown) {
       this.toast.error(

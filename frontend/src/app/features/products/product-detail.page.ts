@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ProductsApi, CatalogDataApi } from '../../core/services/products.api';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../shared/confirm-dialog';
@@ -24,6 +25,25 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
   styles: `
     .variant-row { transition: background-color 0.15s ease; }
     .variant-row:hover { background: var(--color-surface-2); }
+
+    .variant-thumb {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      flex: none;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-surface-2);
+      overflow: hidden;
+    }
+    .variant-thumb img { width: 100%; height: 100%; padding: 2px; object-fit: contain; }
+    .variant-thumb--empty {
+      border-style: dashed;
+      color: var(--color-ink-tertiary);
+      font-size: 12px;
+    }
+    .variant-image-field { display: flex; align-items: center; gap: 10px; }
 
     /* Phones: each variant becomes a compact card (reference + status, then
        color/size/price/stock, then the icon actions) — no sideways scroll. */
@@ -291,14 +311,14 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
       <!-- ── New variant dialog ────────────────────────────────────────── -->
       @if (showVariant()) {
-        <dialog class="action-dialog" data-variant-create aria-label="Nouvelle variante" (close)="showVariant.set(false)" (click)="onDialogBackdrop($event)">
+        <dialog class="action-dialog" data-variant-create aria-label="Nouvelle variante" (close)="closeCreate()" (click)="onDialogBackdrop($event)">
           <div class="dialog-card">
             <div class="dialog-head">
               <div>
                 <h2 class="dialog-title">Nouvelle variante</h2>
                 <p class="dialog-sub">{{ p.name }} · {{ p.categoryName }} / {{ p.modelName }}</p>
               </div>
-              <button type="button" class="icon-action dialog-close" (click)="showVariant.set(false)"
+              <button type="button" class="icon-action dialog-close" (click)="closeCreate()"
                       aria-label="Fermer" data-tip="Fermer">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                      stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -335,9 +355,51 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
                 <span class="field-label">Prix</span>
                 <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
               </label>
+              <div class="field">
+                <span class="field-label">Photo de la variante <span class="field-opt">(optionnel)</span></span>
+                <div class="variant-image-field">
+                  @if (variantPreview(); as preview) {
+                    <span class="variant-thumb"><img [src]="preview" alt="" /></span>
+                  } @else if (p.imagePath) {
+                    <span class="variant-thumb"><img [src]="api.imageUrl(p.id, p.imagePath)" alt="" /></span>
+                  } @else {
+                    <span class="variant-thumb variant-thumb--empty" aria-hidden="true">—</span>
+                  }
+                  <div class="flex flex-wrap items-center gap-1">
+                    <button type="button" class="icon-action icon-action--framed" [disabled]="saving()"
+                            (click)="variantCreateFile.click()"
+                            data-tip="Choisir une photo" aria-label="Choisir une photo pour la variante">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <circle cx="9" cy="9" r="2" />
+                        <path d="m21 15-4.5-4.5L7 21" />
+                      </svg>
+                    </button>
+                    @if (variantPreview()) {
+                      <button type="button" class="icon-action icon-action--danger" [disabled]="saving()"
+                              (click)="clearVariantImage()"
+                              data-tip="Retirer la photo" aria-label="Retirer la photo de la variante">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                          <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" />
+                          <path d="M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                </div>
+                <p class="field-hint">La photo de la couleur ; la photo produit sert de secours.</p>
+                <input #variantCreateFile type="file" class="hidden" accept="image/jpeg,image/png,image/webp"
+                       (change)="onVariantImage($event)" />
+              </div>
               <div class="dialog-actions">
-                <button type="button" class="btn-quiet" (click)="showVariant.set(false)">Annuler</button>
-                <button type="submit" class="btn-primary">Créer la variante</button>
+                <button type="button" class="btn-quiet" (click)="closeCreate()">Annuler</button>
+                <button type="submit" class="btn-primary" [disabled]="saving()">
+                  {{ saving() ? 'Création…' : 'Créer la variante' }}
+                </button>
               </div>
             </form>
           </div>
@@ -346,14 +408,14 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
       <!-- ── Edit variant dialog ───────────────────────────────────────── -->
       @if (editTarget(); as target) {
-        <dialog class="action-dialog" data-variant-edit aria-label="Modifier la variante" (close)="editTarget.set(null)" (click)="onDialogBackdrop($event)">
+        <dialog class="action-dialog" data-variant-edit aria-label="Modifier la variante" (close)="closeEdit()" (click)="onDialogBackdrop($event)">
           <div class="dialog-card">
             <div class="dialog-head">
               <div>
                 <h2 class="dialog-title">Modifier la variante</h2>
                 <p class="dialog-sub">{{ p.name }} · <span class="font-mono-refs">{{ target.reference }}</span></p>
               </div>
-              <button type="button" class="icon-action dialog-close" (click)="editTarget.set(null)"
+              <button type="button" class="icon-action dialog-close" (click)="closeEdit()"
                       aria-label="Fermer" data-tip="Fermer">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                      stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -390,8 +452,52 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
                 <span class="field-label">Prix</span>
                 <input formControlName="price" type="number" min="0" step="0.01" class="login-input" />
               </label>
+              <div class="field">
+                <span class="field-label">Photo de la variante <span class="field-opt">(optionnel)</span></span>
+                <div class="variant-image-field">
+                  @if (editVariantImageSrc(); as src) {
+                    <span class="variant-thumb"><img [src]="src" alt="" /></span>
+                  } @else {
+                    <span class="variant-thumb variant-thumb--empty" aria-hidden="true">—</span>
+                  }
+                  <div class="flex flex-wrap items-center gap-1">
+                    <button type="button" class="icon-action icon-action--framed" [disabled]="saving()"
+                            (click)="variantEditFile.click()"
+                            data-tip="Choisir une photo" aria-label="Choisir une photo pour la variante">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <circle cx="9" cy="9" r="2" />
+                        <path d="m21 15-4.5-4.5L7 21" />
+                      </svg>
+                    </button>
+                    @if (variantPreview() || (target.imagePath && !variantRemoveImage())) {
+                      <button type="button" class="icon-action icon-action--danger" [disabled]="saving()"
+                              (click)="removeVariantImage()"
+                              data-tip="Retirer la photo" aria-label="Retirer la photo de la variante">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                          <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" />
+                          <path d="M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                </div>
+                <p class="field-hint">
+                  @if (target.imagePath && !variantRemoveImage()) {
+                    Photo propre à cette variante.
+                  } @else {
+                    Photo produit utilisée par défaut.
+                  }
+                </p>
+                <input #variantEditFile type="file" class="hidden" accept="image/jpeg,image/png,image/webp"
+                       (change)="onVariantImage($event)" />
+              </div>
               <div class="dialog-actions">
-                <button type="button" class="btn-quiet" (click)="editTarget.set(null)">Annuler</button>
+                <button type="button" class="btn-quiet" (click)="closeEdit()">Annuler</button>
                 <button type="submit" class="btn-primary" [disabled]="saving()">
                   {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
                 </button>
@@ -423,6 +529,9 @@ export class ProductDetailPage {
   readonly editTarget = signal<VariantView | null>(null);
   readonly pendingFile = signal<File | null>(null);
   readonly previewUrl = signal<string | null>(null);
+  readonly variantImageFile = signal<File | null>(null);
+  readonly variantPreview = signal<string | null>(null);
+  readonly variantRemoveImage = signal(false);
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly maxImageBytes = 5 * 1024 * 1024;
@@ -445,7 +554,10 @@ export class ProductDetailPage {
   constructor() {
     this.catalogApi.colors().subscribe({ next: (v) => this.colors.set(v) });
     // Object URLs for the preview must be released, or the blob leaks.
-    this.destroyRef.onDestroy(() => this.revokePreview());
+    this.destroyRef.onDestroy(() => {
+      this.revokePreview();
+      this.revokeVariantPreview();
+    });
 
     // Variant create/edit panels are native <dialog> elements: open them
     // modally when rendered (Esc, focus trap and inert page come for free).
@@ -576,26 +688,55 @@ export class ProductDetailPage {
   }
 
   toggleCreate(): void {
-    this.showVariant.update((v) => !v);
-    if (this.showVariant()) this.editTarget.set(null);
+    if (this.showVariant()) {
+      this.closeCreate();
+      return;
+    }
+    this.closeEdit();
+    this.clearVariantImage();
+    this.showVariant.set(true);
   }
 
-  createVariant(): void {
+  closeCreate(): void {
+    this.showVariant.set(false);
+    this.clearVariantImage();
+    this.variantForm.reset({ colorId: '', sizeId: '', reference: '', price: 0 });
+  }
+
+  async createVariant(): Promise<void> {
+    if (this.saving()) return;
     const v = this.variantForm.getRawValue();
-    this.api.createVariant(this.id()!, {
-      colorId: v.colorId || null,
-      sizeId: v.sizeId || null,
-      reference: v.reference.trim(),
-      price: Number(v.price),
-    }).subscribe({
-      next: () => {
-        this.toast.success('Variante créée');
-        this.variantForm.reset({ colorId: '', sizeId: '', reference: '', price: 0 });
-        this.showVariant.set(false);
-        this.refresh();
-      },
-      error: () => {},
-    });
+    const image = this.variantImageFile();
+    this.saving.set(true);
+    try {
+      const created = await firstValueFrom(
+        this.api.createVariant(this.id()!, {
+          colorId: v.colorId || null,
+          sizeId: v.sizeId || null,
+          reference: v.reference.trim(),
+          price: Number(v.price),
+        }),
+      );
+      let imageSent = true;
+      if (image) {
+        try {
+          await firstValueFrom(this.api.uploadVariantImage(created.id, image));
+        } catch {
+          imageSent = false;
+        }
+      }
+      this.toast.success(imageSent ? 'Variante créée' : 'Variante créée — photo non envoyée');
+      this.closeCreate();
+      this.refresh();
+    } catch (e: unknown) {
+      const message =
+        e && typeof e === 'object' && 'message' in e
+          ? String((e as { message?: string }).message)
+          : 'Échec de la création';
+      this.toast.error(message);
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   openEdit(v: VariantView): void {
@@ -607,30 +748,111 @@ export class ProductDetailPage {
       reference: v.reference,
       price: v.price,
     });
+    this.clearVariantImage();
+    this.variantRemoveImage.set(false);
     this.editTarget.set(v);
     this.showVariant.set(false);
   }
 
-  saveEdit(): void {
+  closeEdit(): void {
+    this.editTarget.set(null);
+    this.clearVariantImage();
+    this.variantRemoveImage.set(false);
+  }
+
+  async saveEdit(): Promise<void> {
     const target = this.editTarget();
-    if (!target || this.editForm.invalid) return;
+    if (!target || this.editForm.invalid || this.saving()) return;
     const v = this.editForm.getRawValue();
+    const image = this.variantImageFile();
+    const removeImage = this.variantRemoveImage();
     this.saving.set(true);
-    this.api.updateVariant(target.id, {
-      colorId: v.colorId || null,
-      sizeId: v.sizeId || null,
-      reference: v.reference.trim(),
-      price: Number(v.price),
-      isActive: target.isActive,
-    }).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.toast.success('Variante modifiée');
-        this.editTarget.set(null);
-        this.refresh();
-      },
-      error: () => this.saving.set(false),
-    });
+    try {
+      await firstValueFrom(
+        this.api.updateVariant(target.id, {
+          colorId: v.colorId || null,
+          sizeId: v.sizeId || null,
+          reference: v.reference.trim(),
+          price: Number(v.price),
+          isActive: target.isActive,
+        }),
+      );
+      let imageSaved = true;
+      if (image) {
+        try {
+          await firstValueFrom(this.api.uploadVariantImage(target.id, image));
+        } catch {
+          imageSaved = false;
+        }
+      } else if (removeImage) {
+        try {
+          await firstValueFrom(this.api.deleteVariantImage(target.id));
+        } catch {
+          imageSaved = false;
+        }
+      }
+      this.toast.success(imageSaved ? 'Variante modifiée' : 'Variante modifiée — photo non mise à jour');
+      this.closeEdit();
+      this.refresh();
+    } catch (e: unknown) {
+      const message =
+        e && typeof e === 'object' && 'message' in e
+          ? String((e as { message?: string }).message)
+          : 'Échec de la modification';
+      this.toast.error(message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  onVariantImage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (!file) return;
+    const looksAllowed =
+      this.allowedImageTypes.includes(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (!looksAllowed) {
+      this.toast.error('Format non supporté. Utilisez JPG, PNG ou WebP.');
+      return;
+    }
+    if (file.size > this.maxImageBytes) {
+      this.toast.error('Image trop lourde : 5 Mo maximum.');
+      return;
+    }
+    this.revokeVariantPreview();
+    this.variantImageFile.set(file);
+    this.variantPreview.set(URL.createObjectURL(file));
+    this.variantRemoveImage.set(false);
+  }
+
+  clearVariantImage(): void {
+    this.revokeVariantPreview();
+    this.variantImageFile.set(null);
+    this.variantPreview.set(null);
+    this.variantRemoveImage.set(false);
+  }
+
+  removeVariantImage(): void {
+    this.clearVariantImage();
+    this.variantRemoveImage.set(this.editTarget()?.imagePath != null);
+  }
+
+  /** Edit dialog preview: fresh selection, own variant photo, or product fallback. */
+  editVariantImageSrc(): string | null {
+    const preview = this.variantPreview();
+    if (preview) return preview;
+    if (this.variantRemoveImage()) return null;
+    const target = this.editTarget();
+    if (!target) return null;
+    if (target.imagePath) return this.api.variantImageUrl(target.id, target.imagePath);
+    const p = this.product();
+    return p?.imagePath ? this.api.imageUrl(p.id, p.imagePath) : null;
+  }
+
+  private revokeVariantPreview(): void {
+    const url = this.variantPreview();
+    if (url) URL.revokeObjectURL(url);
   }
 
   toggleVariant(v: VariantView): void {
@@ -656,7 +878,7 @@ export class ProductDetailPage {
     this.api.deleteVariant(v.id).subscribe({
       next: () => {
         this.toast.success('Variante supprimée');
-        if (this.editTarget()?.id === v.id) this.editTarget.set(null);
+        if (this.editTarget()?.id === v.id) this.closeEdit();
         this.refresh();
       },
       error: () => {},

@@ -581,6 +581,13 @@ html[data-theme='dark'] .card {
   box-shadow: var(--shadow-card-raised) !important;
   border: 1px solid var(--color-hairline);
 }
+.confirm-dialog-panel .mat-mdc-dialog-surface,
+.reason-dialog-panel .mat-mdc-dialog-surface {
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-surface-1);
+  box-shadow: var(--shadow-float) !important;
+}
 
 /* Filter selects: white panel, rounded rows, brand hover/selected states.
    Same visual grammar as the top-nav dropdowns. */

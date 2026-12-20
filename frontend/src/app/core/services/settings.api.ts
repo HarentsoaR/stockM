@@ -58,9 +58,9 @@ export class UsersApi extends BaseApi {
 /** Mirrors AuditLogController (/api/v1/audit-log) — ADMIN only. */
 @Injectable({ providedIn: 'root' })
 export class AuditLogApi extends BaseApi {
-  list(page?: { page?: number; size?: number }) {
+  list(params?: { search?: string }, page?: { page?: number; size?: number }) {
     return this.http.get<PageResponse<AuditLogView>>(`${this.baseUrl}/audit-log`, {
-      params: this.params(undefined, page),
+      params: this.params(params, page),
     });
   }
 }

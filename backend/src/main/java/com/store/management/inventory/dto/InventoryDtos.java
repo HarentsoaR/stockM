@@ -78,7 +78,10 @@ public final class InventoryDtos {
             String colorName,
             String sizeLabel,
             String imagePath,
+            String variantImagePath,
             BigDecimal price,
             int stockQuantity,
-            boolean isActive) {}
+            boolean isActive,
+            Instant createdAt,
+            Instant updatedAt) {}
 }

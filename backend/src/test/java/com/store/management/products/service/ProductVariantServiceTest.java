@@ -46,6 +46,10 @@ class ProductVariantServiceTest {
     private SizeRepository sizeRepository;
     @Mock
     private StockMovementRepository movementRepository;
+    @Mock
+    private com.store.management.common.storage.ImageStorage imageStorage;
+    @Mock
+    private com.store.management.common.search.IndexedSearchService indexedSearch;
 
     private ProductVariantService service;
 
@@ -62,7 +66,8 @@ class ProductVariantServiceTest {
     @BeforeEach
     void setUp() {
         service = new ProductVariantService(
-                productRepository, variantRepository, colorRepository, sizeRepository, movementRepository);
+                productRepository, variantRepository, colorRepository, sizeRepository,
+                movementRepository, imageStorage, indexedSearch);
 
         clothingCategory = new ProductCategory();
         clothingCategory.setCode("UPPER_BODY");
