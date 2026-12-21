@@ -666,7 +666,16 @@ export class ProductDetailPage {
     if (url) URL.revokeObjectURL(url);
   }
 
-  removeImage(): void {
+  async removeImage(): Promise<void> {
+    const ok = await this.confirm.open({
+      title: 'Retirer la photo du produit ?',
+      message:
+        'La photo sera supprimée définitivement du stockage. Les variantes sans photo ' +
+        "n'auront plus de visuel de repli.",
+      confirmLabel: 'Retirer la photo',
+      danger: true,
+    });
+    if (!ok) return;
     this.api.deleteImage(this.id()!).subscribe({
       next: () => {
         this.toast.success('Image retirée');
@@ -677,7 +686,18 @@ export class ProductDetailPage {
   }
 
   /** Product-level archive — kept here so the catalogue list can stay flat. */
-  toggleProduct(p: ProductView): void {
+  async toggleProduct(p: ProductView): Promise<void> {
+    const archiving = p.isActive;
+    const ok = await this.confirm.open({
+      title: archiving ? `Archiver le produit « ${p.name} » ?` : `Restaurer le produit « ${p.name} » ?`,
+      message: archiving
+        ? "Le produit ne sera plus proposé dans le catalogue actif. Son stock et son historique sont conservés."
+        : 'Le produit sera de nouveau proposé dans le catalogue actif.',
+      note: archiving ? 'Vous pourrez le restaurer à tout moment.' : undefined,
+      confirmLabel: archiving ? 'Archiver' : 'Restaurer',
+      danger: archiving,
+    });
+    if (!ok) return;
     this.api.setStatus(p.id, { isActive: !p.isActive }).subscribe({
       next: () => {
         this.toast.success(p.isActive ? 'Produit archivé' : 'Produit restauré');
@@ -855,7 +875,18 @@ export class ProductDetailPage {
     if (url) URL.revokeObjectURL(url);
   }
 
-  toggleVariant(v: VariantView): void {
+  async toggleVariant(v: VariantView): Promise<void> {
+    const archiving = v.isActive;
+    const ok = await this.confirm.open({
+      title: archiving ? `Archiver la variante ${v.reference} ?` : `Restaurer la variante ${v.reference} ?`,
+      message: archiving
+        ? "Elle ne sera plus disponible à la vente ni dans le catalogue actif. Son stock et son historique sont conservés."
+        : 'Elle redeviendra disponible à la vente et dans le catalogue actif.',
+      note: archiving ? 'Vous pourrez la restaurer à tout moment.' : undefined,
+      confirmLabel: archiving ? 'Archiver' : 'Restaurer',
+      danger: archiving,
+    });
+    if (!ok) return;
     this.api.updateVariant(v.id, { isActive: !v.isActive }).subscribe({
       next: () => {
         this.toast.success(v.isActive ? 'Variante archivée' : 'Variante restaurée');

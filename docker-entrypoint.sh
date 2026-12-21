@@ -22,7 +22,8 @@ mkdir -p \
   "$STORAGE_ROOT/tickets" \
   "$STORAGE_ROOT/receipts" \
   "$STORAGE_ROOT/backups" \
-  "$STORAGE_ROOT/logs"
+  "$STORAGE_ROOT/logs" \
+  "$STORAGE_ROOT/search-index"
 chown -R "$APP_USER":"$APP_USER" "$STORAGE_ROOT"
 
 # Drop root: the process that runs the app has exactly the old `USER spring`

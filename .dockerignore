@@ -18,11 +18,11 @@ storage/**
 backend/storage/**
 !backend/storage/.gitkeep
 
-# Frontend deps are rebuilt on host (npm ci) and NOT sent to Docker
-# (we copy the BUILT `frontend/dist/...` only — see Dockerfile header).
-# Do NOT ignore frontend/dist here, it IS the static payload.
+# Frontend deps are rebuilt inside the image (npm ci) and NOT sent to Docker.
+# Host build output (if any) is ignored too so the image always builds from source.
 frontend/node_modules
 frontend/.angular
+frontend/dist
 
 # Backend build output (rebuilt in-container)
 backend/target

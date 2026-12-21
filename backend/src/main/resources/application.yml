@@ -37,6 +37,7 @@ spring:
             directory:
               root: ${SEARCH_INDEX_DIR:${STORAGE_ROOT:./storage}/search-index}
             # Hibernate Search expects "host:port" (no scheme).
+            # Used only when SEARCH_BACKEND=elasticsearch.
             hosts: ${SEARCH_ES_HOSTS:localhost:9200}
             version: ${SEARCH_ES_VERSION:9}
           # Lucene ignores hosts/version and Elasticsearch ignores directory.root,

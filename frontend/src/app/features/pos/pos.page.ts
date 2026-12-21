@@ -21,6 +21,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { ConfigStore } from '../../core/services/config.store';
 import { Paginator } from '../../shared/pagination';
 import { AuthStore } from '../../core/services/auth.store';
+import { ConfirmService } from '../../shared/confirm-dialog';
 
 interface CartLine {
   item: InventoryItemView;
@@ -381,6 +382,7 @@ export class PosPage {
   readonly productsApi = inject(ProductsApi);
   private readonly catalogApi = inject(CatalogDataApi);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthStore);
   private readonly config = inject(ConfigStore);
@@ -604,7 +606,19 @@ export class PosPage {
     this.host.nativeElement.querySelector('#cart-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  clearCart(): void {
+  async clearCart(): Promise<void> {
+    const count = this.lines().reduce((sum, line) => sum + line.qty, 0);
+    if (count === 0) return;
+    const ok = await this.confirm.open({
+      title: 'Vider le panier ?',
+      message:
+        count > 1
+          ? `Les ${count} articles du panier en cours seront retirés. Le stock n'est pas modifié.`
+          : "L'article du panier en cours sera retiré. Le stock n'est pas modifié.",
+      confirmLabel: 'Vider le panier',
+      danger: true,
+    });
+    if (!ok) return;
     this.lines.set([]);
     this.persistCart();
   }

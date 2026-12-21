@@ -718,17 +718,23 @@ export class UsersPage {
 
   async toggleEnabled(u: UserView): Promise<void> {
     const name = u.displayName || u.username;
-    if (u.enabled) {
-      const ok = await this.confirm.open({
-        title: `Désactiver le compte de ${name} ?`,
-        message:
-          "L'utilisateur ne pourra plus se connecter. Ses ventes et son historique sont conservés, " +
-          'et le compte pourra être réactivé à tout moment.',
-        confirmLabel: 'Désactiver',
-        danger: true,
-      });
-      if (!ok) return;
-    }
+    const ok = await this.confirm.open(
+      u.enabled
+        ? {
+            title: `Désactiver le compte de ${name} ?`,
+            message:
+              "L'utilisateur ne pourra plus se connecter. Ses ventes et son historique sont conservés, " +
+              'et le compte pourra être réactivé à tout moment.',
+            confirmLabel: 'Désactiver',
+            danger: true,
+          }
+        : {
+            title: `Réactiver le compte de ${name} ?`,
+            message: "L'utilisateur pourra de nouveau se connecter à l'application.",
+            confirmLabel: 'Réactiver',
+          },
+    );
+    if (!ok) return;
     this.api.update(u.id, { enabled: !u.enabled }).subscribe({
       next: () => {
         this.toast.success(u.enabled ? 'Utilisateur désactivé' : 'Utilisateur activé');

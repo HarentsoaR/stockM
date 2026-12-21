@@ -14,8 +14,9 @@ export interface ConfirmData {
 }
 
 /**
- * Confirmation dialog reserved for risky, hard-to-reverse actions (deletion,
- * deactivation). Reversible actions (archive/restore, filters) never ask.
+ * Confirmation dialog for consequential actions: archiving/restoring
+ * catalogue entries, deleting images or variants, deactivating/reactivating
+ * accounts, clearing a cart. Everyday reversible edits never ask.
  */
 @Component({
   selector: 'app-confirm-dialog',

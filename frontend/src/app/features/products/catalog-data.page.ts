@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { CatalogDataApi } from '../../core/services/products.api';
 import { ToastService } from '../../core/services/toast.service';
 import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../core/models/catalog';
+import { ConfirmService } from '../../shared/confirm-dialog';
 
 @Component({
   selector: 'app-catalog-data',
@@ -179,6 +180,7 @@ import { CategoryView, ColorView, ModelView, SizeView, SizeSystem } from '../../
 export class CatalogDataPage {
   private readonly api = inject(CatalogDataApi);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
 
   /** Wire enum → French label (values stay English on the wire). */
@@ -277,7 +279,17 @@ export class CatalogDataPage {
     });
   }
 
-  toggleCategory(c: CategoryView): void {
+  async toggleCategory(c: CategoryView): Promise<void> {
+    const archiving = c.isActive;
+    const ok = await this.confirm.open({
+      title: archiving ? `Archiver la catégorie « ${c.name} » ?` : `Restaurer la catégorie « ${c.name} » ?`,
+      message: archiving
+        ? "Elle ne sera plus proposée pour les nouveaux produits. Les produits existants et leur historique sont conservés."
+        : 'Elle redeviendra disponible pour les nouveaux produits.',
+      confirmLabel: archiving ? 'Archiver' : 'Restaurer',
+      danger: archiving,
+    });
+    if (!ok) return;
     this.api.setCategoryStatus(c.id, !c.isActive).subscribe({
       next: () => {
         this.toast.success(c.isActive ? 'Archivée' : 'Restaurée');
@@ -287,7 +299,17 @@ export class CatalogDataPage {
     });
   }
 
-  toggleModel(m: ModelView): void {
+  async toggleModel(m: ModelView): Promise<void> {
+    const archiving = m.isActive;
+    const ok = await this.confirm.open({
+      title: archiving ? `Archiver le modèle « ${m.name} » ?` : `Restaurer le modèle « ${m.name} » ?`,
+      message: archiving
+        ? "Il ne sera plus proposé pour les nouveaux produits. Les produits existants et leur historique sont conservés."
+        : 'Il redeviendra disponible pour les nouveaux produits.',
+      confirmLabel: archiving ? 'Archiver' : 'Restaurer',
+      danger: archiving,
+    });
+    if (!ok) return;
     this.api.setModelStatus(m.id, !m.isActive).subscribe({
       next: () => this.loadModelsFor(this.selectedCategoryId()),
       error: (e) => this.toast.error(e?.message ?? 'Échec'),

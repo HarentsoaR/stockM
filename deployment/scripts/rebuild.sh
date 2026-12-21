@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Rebuild the full-stack image (frontend + backend) and restart app.
-# Usage: ./scripts/rebuild.sh
+# Rebuild the full-stack image (frontend + backend built inside Docker) and restart app.
+# Usage: ./scripts/rebuild.sh [--no-cache]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-echo "Building frontend (Angular production)…"
-npm --prefix frontend ci
-npm --prefix frontend run build
-echo "Building app image…"
+echo "Building app image (frontend + backend inside Docker)…"
 if [ "${1:-}" = "--no-cache" ]; then
   docker compose --project-directory deployment build --no-cache app
 else

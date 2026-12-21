@@ -38,6 +38,10 @@ services:
   elasticsearch:
     # Full-text metadata index for the application search bars. Kept off the
     # LAN (127.0.0.1 only); app reaches it over the compose network.
+    # Started only when the "elasticsearch" Compose profile is enabled
+    # (COMPOSE_PROFILES=elasticsearch in deployment/.env). For the embedded
+    # Lucene backend instead, set SEARCH_BACKEND=lucene and clear COMPOSE_PROFILES.
+    profiles: ["elasticsearch"]
     image: docker.elastic.co/elasticsearch/elasticsearch:9.4.10
     container_name: clothes-management-search
     restart: unless-stopped
@@ -70,7 +74,9 @@ services:
       postgres:
         condition: service_healthy
       elasticsearch:
+        # Only waited on when the elasticsearch profile is active.
         condition: service_healthy
+        required: false
     environment:
       SPRING_PROFILES_ACTIVE: local
       DB_HOST: postgres
@@ -80,10 +86,16 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:?copy config/.env.example to .env and set a password}
       APP_PORT: 8080
       STORAGE_ROOT: /storage
-      # Indexed search backend: Elasticsearch in Docker, Lucene by default locally.
-      SEARCH_BACKEND: ${SEARCH_BACKEND:-elasticsearch}
+      # Indexed search backend (Hibernate Search):
+      #   - "elasticsearch" when the elasticsearch profile is enabled (default in .env.example)
+      #   - "lucene" for the embedded index (zero extra service, default if unset)
+      SEARCH_BACKEND: ${SEARCH_BACKEND:-lucene}
       # Hibernate Search expects "host:port" (no scheme).
       SEARCH_ES_HOSTS: ${SEARCH_ES_HOSTS:-elasticsearch:9200}
+      SEARCH_ES_VERSION: ${SEARCH_ES_VERSION:-9}
+      SEARCH_REINDEX_ON_STARTUP: ${SEARCH_REINDEX_ON_STARTUP:-true}
+      # Embedded Lucene directory (persisted in the app_storage volume).
+      SEARCH_INDEX_DIR: ${SEARCH_INDEX_DIR:-/storage/search-index}
       STORE_TIMEZONE: ${STORE_TIMEZONE:-UTC}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:?set ADMIN_BOOTSTRAP_PASSWORD in .env for the first launch}
       ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-admin}

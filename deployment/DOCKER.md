@@ -1,8 +1,8 @@
 # Clothes Management — Docker (step by step)
 
-Tout est conteneurisé dans **deux conteneurs** : `postgres` (DB) + `app` (Angular SPA + Spring Boot API sur le même port **8080**). Aucune installation de Node/Java/Maven sur la machine cible n'est requise.
+Tout est conteneurisé : `postgres` (DB) + `app` (Angular SPA + Spring Boot API sur le même port **8080**), et optionnellement `elasticsearch` (recherche indexée, activé par le profil Compose `elasticsearch`). Aucune installation de Node/Java/Maven sur la machine cible n'est requise : le frontend et le backend sont compilés **dans le build Docker** à partir d'un clone propre du dépôt.
 
-> **Aucun port PostgreSQL exposé au LAN** : la DB écoute uniquement sur `127.0.0.1:5432` (compose). Seul `8080` (app) est ouvert au réseau local.
+> **Aucun port PostgreSQL exposé au LAN** : la DB écoute uniquement sur `127.0.0.1:5432` (compose). Elasticsearch aussi (`127.0.0.1:9200`). Seul `8080` (app) est ouvert au réseau local.
 
 ---
 
@@ -11,8 +11,8 @@ Tout est conteneurisé dans **deux conteneurs** : `postgres` (DB) + `app` (Angul
 | Prérequis | Vérification | Rôle |
 |-----------|--------------|------|
 | Docker Desktop (≥ 24) ou Docker Engine | `docker --version` + `docker info` | Construire et lancer les images |
-| Docker Compose v2 | `docker compose version` (le plugin, pas `docker-compose` v1) | Orchestration DB + app |
-| ~4 GB libres sur le volume Docker | — | Images `postgres:18-alpine`, `eclipse-temurin:21-jre`, `maven`, `node` |
+| Docker Compose v2 (≥ 2.20) | `docker compose version` (le plugin, pas `docker-compose` v1) | Orchestration DB + app + recherche |
+| ~4 GB libres sur le volume Docker | — | Images `postgres:18-alpine`, `node:22-alpine`, `maven`, `eclipse-temurin:21-jre`, `elasticsearch` |
 | (~2 GB pour le premier build) | `docker system df` | Cache des couches npm/Maven |
 
 > Sur Windows : Docker Desktop doit être **démarré** (`Docker Desktop.exe`), puis attendre `docker info` OK. Sinon `ncpipe` error → démarrez Docker Desktop et réessayez.
@@ -44,6 +44,17 @@ cp config/.env.example .env
 | `UPLOAD_MAX_REQUEST_SIZE` | `50MB` | optionnel | Limite requête multipart |
 | `ADMIN_BOOTSTRAP_USERNAME` | `admin` | optionnel | Nom du **premier** admin (table `users` vide) |
 | `ADMIN_BOOTSTRAP_PASSWORD` | — (template : `change-me-admin-password`) | **oui au premier lancement** | Mot de passe du premier admin. **Ignoré ensuite** (l'app refuse de le réutiliser). Changer après connexion (`PUT /users/me/password`) |
+| `SEARCH_BACKEND` | `elasticsearch` dans le template, `lucene` si absent | optionnel | Backend Hibernate Search : `elasticsearch` (service dédié, profil Compose) ou `lucene` (index embarqué, aucun conteneur en plus) |
+| `COMPOSE_PROFILES` | `elasticsearch` dans le template | optionnel | Active le profil Compose qui démarre `clothes-management-search`. À vider/commenter pour le mode `lucene` |
+| `SEARCH_ES_HOSTS` | `elasticsearch:9200` | si ES | Adresse Elasticsearch au format `host:port`, **sans `http://`** |
+| `SEARCH_ES_VERSION` | `9` | si ES | Version majeure du serveur Elasticsearch |
+| `SEARCH_REINDEX_ON_STARTUP` | `true` | optionnel | Réindexation complète (best-effort) au démarrage ; en cas d'échec les recherches retombent sur SQL `LIKE` |
+| `SEARCH_INDEX_DIR` | `/storage/search-index` | mode Lucene | Dossier de l'index Lucene embarqué (persisté dans le volume `app_storage`) |
+
+### Recherche : Lucene ou Elasticsearch
+
+- **Elasticsearch (défaut du template)** : `SEARCH_BACKEND=elasticsearch` + `COMPOSE_PROFILES=elasticsearch`. `docker compose up -d` démarre `postgres`, `elasticsearch` puis `app` (qui attend qu'ES soit healthy). Données indexées persistées dans le volume `search_data`.
+- **Lucene embarqué (zéro service en plus)** : dans `deployment/.env`, mettre `SEARCH_BACKEND=lucene` et `COMPOSE_PROFILES=` (vide). `docker compose up -d --build` ne démarre que `postgres` + `app` ; l'index vit dans `/storage/search-index` (volume `app_storage`). Les deux modes partagent le même mapping et le même code de recherche, et retombent automatiquement sur une recherche SQL si l'index est indisponible.
 
 ### Secrets — ce qu'il NE faut PAS committer
 `deployment/.env` est git-ignoré. Ne mettez jamais les valeurs réelles dans le repo. Pour vérifier : `git status --ignored` puis `git check-ignore -v deployment/.env`.
@@ -58,7 +69,7 @@ cp config/.env.example .env
 
 ```
 .[Dockerfile] (contexte = racine du repo)
-  stage frontend-build  (node:22-alpine)  → npm ci + ng build --configuration production
+  stage frontend-build  (node:22-alpine)  → npm ci + npm run build (Angular production)
       └─ dist/frontend/browser/  (index.html + assets hashés)
   stage backend-build   (maven:3.9-eclipse-temurin-21)  → COPY browser/ → src/main/resources/static/ + mvn package
       └─ app.jar  (Spring Boot + SPA)
@@ -66,12 +77,15 @@ cp config/.env.example .env
       └─ /app/app.jar   (8080)
 
 deployment/docker-compose.yml
-  postgres (postgres:18-alpine, healthcheck, volume postgres_data)
-  app      (build: context: .., dockerfile: Dockerfile)
-           depends_on: postgres (condition: service_healthy)
-           ports: ${APP_PORT:-8080}:8080
-           volumes: app_storage:/storage  (volume nommé, PAS un bind mount)
+  postgres        (postgres:18-alpine, healthcheck, volume postgres_data, 127.0.0.1:5432)
+  elasticsearch   (elasticsearch:9.4.10, profil "elasticsearch", healthcheck, volume search_data, 127.0.0.1:9200)
+  app             (build: context: .., dockerfile: Dockerfile)
+                  depends_on: postgres (healthy) + elasticsearch (healthy, required: false)
+                  ports: ${APP_PORT:-8080}:8080
+                  volumes: app_storage:/storage  (volume nommé, PAS un bind mount)
 ```
+
+Le build ne dépend de rien sur la machine hôte : un `git clone` vierge + Docker Desktop suffit (`frontend/dist`, `backend/target` et `node_modules` sont ignorés par `.dockerignore`).
 
 **Pourquoi `app_storage` en volume nommé (et pas `../storage` en bind mount) ?**
 Le projet vit sur `F:` — Docker Desktop ne partage pas toujours ce lecteur (erreur `mkdir /run/desktop/mnt/host/f: file exists`). Le volume nommé fonctionne sur **tous** les lecteurs, reste **hors JAR** (images, reçus, logs, backups) et est sauvegardé/restauré via `docker cp` (voir §7). Si vous préférez le dossier hôte, décommentez `- ../storage:/storage` dans `docker-compose.yml` (ne fonctionne que si `F:` est partagé dans Docker Desktop → Settings → Resources → File Sharing).
@@ -152,11 +166,8 @@ Toutes ces commandes se lancent depuis `deployment/` (ou avec `--project-directo
 
 ### Rebuild ciblé — frontend seul ?
 ```bash
-# Le frontend n'est PAS un conteneur séparé.
-# 1) Build Angular sur l'hôte (prérequis Dockerfile offline-friendly)
-npm --prefix frontend ci
-npm --prefix frontend run build
-# 2) Rebuild l'image app (embarque le nouveau static/)
+# Le frontend n'est PAS un conteneur séparé et aucun Node n'est requis sur l'hôte :
+# le stage node:22-alpine du Dockerfile le reconstruit à chaque build d'image.
 docker compose build app && docker compose up -d app
 ```
 
@@ -244,7 +255,7 @@ L'app lit **tout** depuis l'environnement (aucun secret dans le JAR) :
 
 ## 10. Checklist avant livraison LAN
 
-1. `docker compose ps` → 2 conteneurs `Up (healthy)`
+1. `docker compose ps` → `postgres` + `app` healthy (et `elasticsearch` healthy si profil activé)
 2. `curl http://localhost:8080/` → HTML Angular + `curl http://localhost:8080/api/v1/auth/csrf` → 200
 3. Login admin → créer 1 catégorie, 1 produit + variante, 1 entrée de stock, 1 vente → reçu A6 téléchargeable
 4. `docker compose down` puis `up -d` → DB persistée, images intactes, sessions perdues (attendu)

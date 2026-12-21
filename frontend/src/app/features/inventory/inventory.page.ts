@@ -33,6 +33,7 @@ import { Paginator } from '../../shared/pagination';
 import { AuthStore } from '../../core/services/auth.store';
 import { prefersReducedMotion, revealPanel } from '../../shared/motion';
 import { movementTypeLabel } from '../../shared/labels';
+import { ConfirmService } from '../../shared/confirm-dialog';
 
 /** One product with every loaded variant — the catalogue is grouped. */
 interface ProductGroup {
@@ -1055,6 +1056,7 @@ export class InventoryTable {
   readonly productsApi = inject(ProductsApi);
   private readonly catalogApi = inject(CatalogDataApi);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthStore);
@@ -1663,8 +1665,21 @@ export class InventoryTable {
     }
   }
 
-  toggleVariant(item: InventoryItemView): void {
+  async toggleVariant(item: InventoryItemView): Promise<void> {
     this.moreFor.set(null);
+    const archiving = item.isActive;
+    const ok = await this.confirm.open({
+      title: archiving
+        ? `Archiver la variante ${item.reference} ?`
+        : `Restaurer la variante ${item.reference} ?`,
+      message: archiving
+        ? "Elle ne sera plus disponible à la vente ni dans le catalogue actif. Son stock et son historique sont conservés."
+        : 'Elle redeviendra disponible à la vente et dans le catalogue actif.',
+      note: archiving ? 'Vous pourrez la restaurer à tout moment.' : undefined,
+      confirmLabel: archiving ? 'Archiver' : 'Restaurer',
+      danger: archiving,
+    });
+    if (!ok) return;
     this.productsApi.updateVariant(item.variantId, { isActive: !item.isActive }).subscribe({
       next: () => {
         this.toast.success(item.isActive ? 'Variante archivée' : 'Variante restaurée');
