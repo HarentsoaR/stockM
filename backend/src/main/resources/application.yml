@@ -27,8 +27,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
-    # Indexed metadata search: embedded Lucene by default, Elasticsearch when
-    # SEARCH_BACKEND=elasticsearch (Docker Compose). Both use the same mapping.
+    # Indexed metadata search: embedded Lucene by default (native Windows
+    # install — no Docker service and no Elasticsearch needed); Elasticsearch
+    # only when SEARCH_BACKEND=elasticsearch (Docker Compose). Both use the
+    # same entity mapping/query code.
     properties:
       hibernate:
         search:

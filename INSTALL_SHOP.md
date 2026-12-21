@@ -67,33 +67,42 @@ Si tu n'as pas encore de dépôt distant, voir la section **"Mettre le projet su
 
 ---
 
-## 3. Configurer les variables d'environnement
+## 3. Configurer les variables d'environnement (Windows)
 
-Copier le modèle et éditer les mots de passe :
+L'installation native ne passe **pas par Docker** : `java -jar target\clothes-management.jar` ne lit pas `deployment/.env` (ce fichier sert uniquement à Docker Compose). Les variables se définissent dans Windows avec `setx /M` (invite de commandes **Administrateur**) ou dans le script de démarrage (§10).
 
-```powershell
-cd C:\stockM\deployment
-copy config\.env.example .env
-notepad .env
+Ouvrir une invite **Administrateur** et exécuter :
+
+```bat
+setx DB_HOST 127.0.0.1 /M
+setx DB_PORT 5432 /M
+setx DB_NAME clothes_management /M
+setx DB_USERNAME store_app /M
+setx DB_PASSWORD "un-mot-de-passe-fort-ici" /M
+setx STORAGE_ROOT "C:\stockM\storage" /M
+setx APP_PORT 8080 /M
+setx STORE_TIMEZONE UTC /M
+setx UPLOAD_MAX_FILE_SIZE 10MB /M
+setx UPLOAD_MAX_REQUEST_SIZE 50MB /M
+setx ADMIN_BOOTSTRAP_USERNAME admin /M
+setx ADMIN_BOOTSTRAP_PASSWORD "un-autre-mot-de-passe-fort" /M
+
+REM Recherche intégrée : Lucene embarqué dans le JAR (aucun service externe)
+setx SEARCH_BACKEND lucene /M
+setx SEARCH_INDEX_DIR "C:\stockM\storage\search-index" /M
+setx SEARCH_REINDEX_ON_STARTUP true /M
 ```
 
-Dans `.env`, définir au minimum :
+> Fermer puis rouvrir l'invite après les `setx` : les variables système ne sont visibles que par les nouveaux processus.
 
-```env
-POSTGRES_DB=clothes_management
-POSTGRES_USER=store_app
-POSTGRES_PASSWORD=un-mot-de-passe-fort-ici
-STORE_TIMEZONE=UTC
-APP_PORT=8080
-APP_CORS_ALLOWED_ORIGINS=http://localhost:4200
-UPLOAD_MAX_FILE_SIZE=10MB
-UPLOAD_MAX_REQUEST_SIZE=50MB
-ADMIN_BOOTSTRAP_USERNAME=admin
-ADMIN_BOOTSTRAP_PASSWORD=un-autre-mot-de-passe-fort
-STORAGE_ROOT=C:\stockM\storage
-```
+### Recherche intégrée (Lucene)
 
-> `deployment/.env` est ignoré par Git (`.gitignore`). Ne jamais le committer.
+Sur le poste du magasin, **il n'y a aucun conteneur Lucene ni Elasticsearch à lancer** : Lucene est une bibliothèque Java embarquée dans le JAR (Hibernate Search). L'index est simplement un dossier sur le disque : `C:\stockM\storage\search-index`.
+
+- `SEARCH_BACKEND=lucene` est le mode de l'installation native (et le défaut du code si la variable est absente).
+- Au démarrage, l'application réindexe les données dans ce dossier puis le met à jour automatiquement.
+- Les recherches (produits, variantes, inventaire, ventes, journal d'audit) fonctionnent sans réseau ni service externe ; en cas d'index momentanément indisponible, elles retombent automatiquement sur une recherche SQL.
+- Ne pas définir `SEARCH_BACKEND=elasticsearch` sur cette installation sans serveur Elasticsearch.
 
 ---
 
@@ -145,7 +154,7 @@ mvn -B -ntp clean package -DskipTests
 
 Le JAR se génère ici : `C:\stockM\backend\target\clothes-management.jar`.
 
-Au premier démarrage, **Flyway** applique automatiquement les migrations SQL (V1 à V4) pour créer les tables.
+Au premier démarrage, **Flyway** applique automatiquement les migrations SQL (V1 à V6) pour créer les tables.
 
 ---
 
@@ -159,35 +168,25 @@ mkdir C:\stockM\storage\tickets
 mkdir C:\stockM\storage\receipts
 mkdir C:\stockM\storage\backups
 mkdir C:\stockM\storage\logs
+mkdir C:\stockM\storage\search-index
 ```
 
-Le chemin est piloté par `STORAGE_ROOT` dans `.env` (ici `C:\stockM\storage`).
+Le chemin est piloté par `STORAGE_ROOT` (variable Windows définie au §3, ici `C:\stockM\storage`). L'index de recherche Lucene est conservé dans `C:\stockM\storage\search-index` et survit aux mises à jour du JAR.
 
 ---
 
 ## 8. Lancer l'application
 
-Ouvrir une invite de commandes et lancer :
+Les variables étant définies au §3, ouvrir une nouvelle invite de commandes (ou rouvrir celle déjà ouverte) et lancer :
 
 ```powershell
 cd C:\stockM\backend
-setx DB_HOST 127.0.0.1 /M
-setx DB_PORT 5432 /M
-setx DB_NAME clothes_management /M
-setx DB_USERNAME store_app /M
-setx DB_PASSWORD "un-mot-de-passe-fort-ici" /M
-setx STORAGE_ROOT "C:\stockM\storage" /M
-setx APP_PORT 8080 /M
-setx STORE_TIMEZONE UTC /M
-setx UPLOAD_MAX_FILE_SIZE 10MB /M
-setx UPLOAD_MAX_REQUEST_SIZE 50MB /M
-setx ADMIN_BOOTSTRAP_USERNAME admin /M
-setx ADMIN_BOOTSTRAP_PASSWORD "un-autre-mot-de-passe-fort" /M
-
 java -jar target\clothes-management.jar
 ```
 
-> `setx /M` définit des variables d'environnement **système** (persistantes). Elles seront lues automatiquement au prochain démarrage.
+> Si les variables n'ont pas encore été définies, exécuter d'abord le bloc `setx` du §3 (invite Administrateur), puis relancer l'application.
+>
+> Au démarrage avec Lucene, le journal doit afficher l'indexation de la recherche (`Search index refreshed...`) sans aucune erreur Elasticsearch ; le dossier `C:\stockM\storage\search-index` est créé/utilisé localement.
 
 Attendre le message `Started ClothesManagementApplication`. Puis ouvrir :
 
@@ -256,6 +255,9 @@ set UPLOAD_MAX_FILE_SIZE=10MB
 set UPLOAD_MAX_REQUEST_SIZE=50MB
 set ADMIN_BOOTSTRAP_USERNAME=admin
 set ADMIN_BOOTSTRAP_PASSWORD=un-autre-mot-de-passe-fort
+set SEARCH_BACKEND=lucene
+set SEARCH_INDEX_DIR=C:\stockM\storage\search-index
+set SEARCH_REINDEX_ON_STARTUP=true
 
 cd /d "C:\stockM\backend"
 start "" java -jar target\clothes-management.jar
@@ -265,7 +267,7 @@ start "" java -jar target\clothes-management.jar
 
 ### Option B — NSSM (service Windows, plus robuste)
 
-Installer [NSSM](https://nssm.cc/) (gratuit, open source), puis créer un service qui lance `java -jar C:\stockM\backend\target\clothes-management.jar` avec les variables d'environnement ci-dessus. Le service démarre avec Windows, même avant qu'une session ne soit ouverte.
+Installer [NSSM](https://nssm.cc/) (gratuit, open source), puis créer un service qui lance `java -jar C:\stockM\backend\target\clothes-management.jar` avec les variables d'environnement du §3 (dont `SEARCH_BACKEND=lucene` et `SEARCH_INDEX_DIR=C:\stockM\storage\search-index`). Le service démarre avec Windows, même avant qu'une session ne soit ouverte.
 
 ---
 
@@ -325,13 +327,14 @@ echo Sauvegarde terminee : %STAMP%
 ## 12. Checklist avant le Jour J
 
 - [ ] JDK 21, Node.js, PostgreSQL, Git installés sur le PC du magasin
-- [ ] Projet cloné, `.env` configuré avec mots de passe forts
+- [ ] Variables d'environnement Windows configurées avec mots de passe forts (§3), dont `SEARCH_BACKEND=lucene` et `SEARCH_INDEX_DIR=C:\stockM\storage\search-index`
 - [ ] PostgreSQL : base `clothes_management` + utilisateur `store_app` créés
 - [ ] Angular buildé (`npm run build`) et copié dans `backend/src/main/resources/static/`
 - [ ] `mvn package` réussit, JAR généré dans `backend/target/`
-- [ ] Dossiers `storage/images/stock`, `tickets`, `receipts`, `backups`, `logs` créés
+- [ ] Dossiers `storage/images/stock`, `tickets`, `receipts`, `backups`, `logs`, `search-index` créés
 - [ ] Premier lancement : `http://localhost:8080` affiche l'écran de connexion
 - [ ] Connexion admin OK, création d'un produit possible
+- [ ] Recherche (produits, ventes, audit) fonctionne via Lucene embarqué et `storage\search-index` contient l'index (aucun Docker/Elasticsearch)
 - [ ] Upload d'une photo : fichier écrit dans `storage\images\stock\`, image affichée
 - [ ] Accès depuis un autre PC du magasin via `http://<ip-du-pc-principal>:8080`
 - [ ] Pare-feu : port 8080 ouvert (réseau privé)
@@ -370,4 +373,4 @@ mvn -B -ntp package -DskipTests
 java -jar target\clothes-management.jar
 ```
 
-Les photos déjà stockées sous `C:\stockM\storage\images\stock` sont conservées.
+Les photos déjà stockées sous `C:\stockM\storage\images\stock` sont conservées. L'index de recherche `C:\stockM\storage\search-index` est conservé lui aussi (et reconstruit automatiquement au besoin via `SEARCH_REINDEX_ON_STARTUP=true`).
